@@ -51,6 +51,12 @@ Download the latest completed build for a platform with
 `npx eas build:download --platform android` or `--platform ios`. The `production`
 profile makes an Android `.aab` for Google Play.
 
+To build from GitHub, add an `EAS_TOKEN` repository secret under **Settings →
+Secrets and variables → Actions**, then run **Actions → Build installable apps →
+Run workflow**. The workflow uploads the `.apk`/`.ipa` as a downloadable artifact
+for 14 days. EAS must already have Android signing set up; iOS also needs Apple
+Developer signing credentials and registered devices for the internal profile.
+
 Store notes: iOS bundle id and Android package are both
 `com.masjidassunnah.app`. Change them before the first store upload if the
 masjid uses another account.

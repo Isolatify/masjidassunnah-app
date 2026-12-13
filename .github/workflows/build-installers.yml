@@ -1,0 +1,93 @@
+name: Build installable apps
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Platforms to build
+        required: true
+        type: choice
+        options:
+          - all
+          - android
+          - ios
+        default: all
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: EAS ${{ inputs.platform }} build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build with EAS and download installers
+        env:
+          EAS_TOKEN: ${{ secrets.EAS_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${EAS_TOKEN:-}" ]; then
+            echo "::error::Add an EAS_TOKEN Actions secret to this repository."
+            exit 1
+          fi
+
+          npx --yes eas-cli@28.3.1 build \
+            --platform "${{ inputs.platform }}" \
+            --profile preview \
+            --non-interactive \
+            --wait \
+            --json > "$RUNNER_TEMP/eas-builds.json"
+
+          mkdir -p artifacts
+          node <<'NODE'
+          const fs = require('node:fs');
+          const { Readable } = require('node:stream');
+          const { pipeline } = require('node:stream/promises');
+
+          (async () => {
+            const result = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/eas-builds.json', 'utf8'));
+            const builds = Array.isArray(result) ? result : (result.builds ?? [result]);
+            if (!builds.length) throw new Error('EAS returned no builds.');
+
+            const entries = [];
+            for (const build of builds) {
+              if (build.status !== 'FINISHED') {
+                throw new Error(`EAS build ${build.id} ended with status ${build.status}.`);
+              }
+              const platform = String(build.platform).toLowerCase();
+              const extension = platform === 'android' ? 'apk' : platform === 'ios' ? 'ipa' : null;
+              const url = build.artifacts?.applicationArchiveUrl ?? build.artifacts?.buildUrl;
+              if (!extension || !url) throw new Error(`Missing ${platform} installer URL in EAS response.`);
+
+              const response = await fetch(url);
+              if (!response.ok || !response.body) throw new Error(`Download failed (${response.status}) for ${platform}.`);
+              const path = `artifacts/masjid-as-sunnah-${platform}.${extension}`;
+              await pipeline(Readable.fromWeb(response.body), fs.createWriteStream(path));
+              entries.push(`- ${platform}: \`${path}\``);
+            }
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Installers\n\n${entries.join('\n')}\n`);
+          })().catch(error => {
+            console.error(error);
+            process.exitCode = 1;
+          });
+          NODE
+
+      - name: Upload APK and IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: masjid-as-sunnah-${{ inputs.platform }}
+          path: artifacts/*
+          if-no-files-found: error
+          retention-days: 14

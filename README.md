@@ -29,9 +29,9 @@ Android and the web.
 
 ```bash
 npm install
-npm start          # pick a platform in the terminal
+npm start          # start the Metro bundler
 npm run web        # http://localhost:8081
-npm run android    # phone or emulator with Expo Go
+npm run android    # build and launch on an Android device/emulator (SDK required)
 npm run typecheck  # TypeScript check
 ```
 
@@ -51,11 +51,11 @@ Download a completed build from the EAS build page or by its build ID with
 `npx eas build:download --build-id <BUILD_ID>`. The `production` profile makes
 an Android `.aab` for Google Play.
 
-To build from GitHub, add an `EAS_TOKEN` repository secret under **Settings →
+For GitHub builds, add an `EAS_TOKEN` repository secret under **Settings →
 Secrets and variables → Actions**, then run **Actions → Build installable apps →
-Run workflow**. The workflow uploads the `.apk`/`.ipa` as a downloadable artifact
-for 14 days. EAS must already have Android signing set up; iOS also needs Apple
-Developer signing credentials and registered devices for the internal profile.
+Run workflow**. The workflow uploads each installer as an artifact for 14 days.
+EAS must have Android signing set up; iOS also needs Apple Developer signing and
+a registered device for the internal profile.
 
 Store notes: iOS bundle id and Android package are both
 `com.masjidassunnah.app`. Change them before the first store upload if the

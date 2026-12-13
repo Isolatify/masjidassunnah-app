@@ -47,9 +47,9 @@ npx eas build --platform android --profile preview
 npx eas build --platform ios --profile preview
 ```
 
-Download the latest completed build for a platform with
-`npx eas build:download --platform android` or `--platform ios`. The `production`
-profile makes an Android `.aab` for Google Play.
+Download a completed build from the EAS build page or by its build ID with
+`npx eas build:download --build-id <BUILD_ID>`. The `production` profile makes
+an Android `.aab` for Google Play.
 
 To build from GitHub, add an `EAS_TOKEN` repository secret under **Settings →
 Secrets and variables → Actions**, then run **Actions → Build installable apps →

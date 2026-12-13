@@ -1,0 +1,14 @@
+# Files that never go to an EAS build.
+node_modules/
+.git/
+.expo/
+dist/
+web-build/
+*.log
+.env*
+!.env.example
+scripts/
+
+# Legacy native projects kept for reference only; EAS prebuilds fresh ones.
+android/
+ios/

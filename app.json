@@ -1,0 +1,171 @@
+{
+  "expo": {
+    "name": "Masjid As-Sunnah",
+    "slug": "masjid-as-sunnah",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/images/icon.png",
+    "scheme": "masjidassunnah",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#F5F7F3",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.masjidassunnah.app",
+      "buildNumber": "1",
+      "infoPlist": {
+        "LSApplicationQueriesSchemes": [
+          "fb",
+          "instagram",
+          "youtube"
+        ],
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.masjidassunnah.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundColor": "#046739"
+      },
+      "permissions": [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#046739",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 220
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#026839"
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Masjid As-Sunnah uses your location only to show the Qibla direction."
+        }
+      ],
+      "expo-font",
+      "./plugins/withSocialAppQueries",
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "groupIdentifier": "group.com.masjidassunnah.app",
+          "widgets": [
+            {
+              "name": "NextPrayerWidget",
+              "displayName": "Next Prayer",
+              "description": "The next athan or iqamah and the time left.",
+              "ios": {
+                "supportedFamilies": ["systemSmall", "systemMedium"],
+                "initialLayout": "./widgets/NextPrayerWidget.ios.tsx"
+              },
+              "android": {
+                "targetCellWidth": 2,
+                "targetCellHeight": 2,
+                "initialLayout": "./widgets/NextPrayerWidget.android.tsx"
+              }
+            },
+            {
+              "name": "PrayerTimesWidget",
+              "displayName": "Prayer times",
+              "description": "Today's athan and iqamah times at the masjid.",
+              "ios": {
+                "supportedFamilies": ["systemMedium", "systemLarge"],
+                "initialLayout": "./widgets/PrayerTimesWidget.ios.tsx"
+              },
+              "android": {
+                "targetCellWidth": 4,
+                "targetCellHeight": 3,
+                "initialLayout": "./widgets/PrayerTimesWidget.android.tsx"
+              }
+            },
+            {
+              "name": "HadithWidget",
+              "displayName": "Hadith of the day",
+              "description": "One authentic narration from the masjid.",
+              "ios": {
+                "supportedFamilies": ["systemMedium"],
+                "initialLayout": "./widgets/HadithWidget.ios.tsx"
+              },
+              "android": {
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "initialLayout": "./widgets/HadithWidget.android.tsx"
+              }
+            },
+            {
+              "name": "EventsWidget",
+              "displayName": "Masjid events",
+              "description": "The next programmes at the masjid.",
+              "ios": {
+                "supportedFamilies": ["systemMedium"],
+                "initialLayout": "./widgets/EventsWidget.ios.tsx"
+              },
+              "android": {
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "initialLayout": "./widgets/EventsWidget.android.tsx"
+              }
+            },
+            {
+              "name": "QiblaWidget",
+              "displayName": "Qibla",
+              "description": "The Qibla bearing from the masjid.",
+              "ios": {
+                "supportedFamilies": ["systemSmall"],
+                "initialLayout": "./widgets/QiblaWidget.ios.tsx"
+              },
+              "android": {
+                "targetCellWidth": 2,
+                "targetCellHeight": 2,
+                "initialLayout": "./widgets/QiblaWidget.android.tsx"
+              }
+            },
+            {
+              "name": "SilentMosqueWidget",
+              "displayName": "Silent in Mosque",
+              "description": "The masjid silence mode, on or off.",
+              "ios": {
+                "supportedFamilies": ["systemSmall"],
+                "initialLayout": "./widgets/SilentMosqueWidget.ios.tsx"
+              },
+              "android": {
+                "targetCellWidth": 2,
+                "targetCellHeight": 2,
+                "initialLayout": "./widgets/SilentMosqueWidget.android.tsx"
+              }
+            }
+          ]
+        }
+      ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "6c0bb4f5-2b69-4a4f-ae13-579e0f0474d1"
+      }
+    },
+    "owner": "masjidassunnah"
+  }
+}

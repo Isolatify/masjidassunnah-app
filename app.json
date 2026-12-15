@@ -2,7 +2,7 @@
   "expo": {
     "name": "Masjid As-Sunnah",
     "slug": "masjid-as-sunnah",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "masjidassunnah",
@@ -11,8 +11,9 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.masjidassunnah.app",
-      "buildNumber": "1",
+      "buildNumber": "2",
       "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Masjid As-Sunnah uses your location to detect when you arrive at the masjid so it can enable Silent in Mosque and suppress Iqama reminders when requested.",
         "LSApplicationQueriesSchemes": [
           "fb",
           "instagram",
@@ -23,10 +24,10 @@
     },
     "android": {
       "package": "com.masjidassunnah.app",
-      "versionCode": 1,
+      "versionCode": 2,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundColor": "#046739"
+        "backgroundColor": "#036839"
       },
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION",
@@ -57,7 +58,9 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Masjid As-Sunnah uses your location only to show the Qibla direction."
+          "locationWhenInUsePermission": "Masjid As-Sunnah uses your location to show Qibla and detect your arrival at the masjid for Silent in Mosque.",
+          "locationAlwaysAndWhenInUsePermission": "Allow background location so Silent in Mosque can detect arrival and departure even when the app is closed.",
+          "isAndroidBackgroundLocationEnabled": true
         }
       ],
       "expo-font",
@@ -73,7 +76,10 @@
               "displayName": "Next Prayer",
               "description": "The next athan or iqamah and the time left.",
               "ios": {
-                "supportedFamilies": ["systemSmall", "systemMedium"],
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium"
+                ],
                 "initialLayout": "./widgets/NextPrayerWidget.ios.tsx"
               },
               "android": {
@@ -87,7 +93,10 @@
               "displayName": "Prayer times",
               "description": "Today's athan and iqamah times at the masjid.",
               "ios": {
-                "supportedFamilies": ["systemMedium", "systemLarge"],
+                "supportedFamilies": [
+                  "systemMedium",
+                  "systemLarge"
+                ],
                 "initialLayout": "./widgets/PrayerTimesWidget.ios.tsx"
               },
               "android": {
@@ -101,7 +110,9 @@
               "displayName": "Hadith of the day",
               "description": "One authentic narration from the masjid.",
               "ios": {
-                "supportedFamilies": ["systemMedium"],
+                "supportedFamilies": [
+                  "systemMedium"
+                ],
                 "initialLayout": "./widgets/HadithWidget.ios.tsx"
               },
               "android": {
@@ -115,7 +126,9 @@
               "displayName": "Masjid events",
               "description": "The next programmes at the masjid.",
               "ios": {
-                "supportedFamilies": ["systemMedium"],
+                "supportedFamilies": [
+                  "systemMedium"
+                ],
                 "initialLayout": "./widgets/EventsWidget.ios.tsx"
               },
               "android": {
@@ -129,7 +142,9 @@
               "displayName": "Qibla",
               "description": "The Qibla bearing from the masjid.",
               "ios": {
-                "supportedFamilies": ["systemSmall"],
+                "supportedFamilies": [
+                  "systemSmall"
+                ],
                 "initialLayout": "./widgets/QiblaWidget.ios.tsx"
               },
               "android": {
@@ -143,7 +158,9 @@
               "displayName": "Silent in Mosque",
               "description": "The masjid silence mode, on or off.",
               "ios": {
-                "supportedFamilies": ["systemSmall"],
+                "supportedFamilies": [
+                  "systemSmall"
+                ],
                 "initialLayout": "./widgets/SilentMosqueWidget.ios.tsx"
               },
               "android": {

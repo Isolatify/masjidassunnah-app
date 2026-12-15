@@ -23,6 +23,7 @@ import { ThemeProvider, useAppTheme } from '@/providers/ThemeProvider';
 import { primeDailyHadith } from '@/services/hadithService';
 import { syncNotifications } from '@/services/notificationService';
 import { syncHomeWidgets } from '@/services/widgetService';
+import { useSilentMosque } from '@/hooks/useSilentMosque';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -51,6 +52,7 @@ export default function RootLayout() {
 function AppShell({ fontsReady }: { fontsReady: boolean }) {
   const { settings, ready, updateSettings } = useSettings();
   const { colors, isDark } = useAppTheme();
+  useSilentMosque();
   const [splashGone, setSplashGone] = useState(false);
   const startedAt = useRef(0);
 

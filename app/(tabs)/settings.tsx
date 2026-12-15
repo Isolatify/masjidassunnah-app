@@ -30,7 +30,6 @@ import { SettingsGroup } from '@/components/settings/SettingsGroup';
 import { AppText } from '@/components/ui/AppText';
 import { Reveal } from '@/components/ui/Reveal';
 import { Screen } from '@/components/ui/Screen';
-import { LANGUAGES } from '@/constants/i18n';
 import { APP, SITE } from '@/constants/config';
 import { radius, spacing } from '@/constants/spacing';
 import { fonts } from '@/constants/typography';
@@ -67,15 +66,6 @@ export default function SettingsScreen() {
   };
 
   const fullName = `${settings.firstName} ${settings.lastName}`.trim();
-  const reminderCount = [
-    settings.prayerReminders,
-    settings.iqamahReminders,
-    settings.shuruqReminders,
-    settings.hadithReminders,
-    settings.eventReminders,
-    settings.liveReminders,
-  ].filter(Boolean).length;
-
   return (
     <Screen contentStyle={styles.content}>
       <View style={styles.header}>
@@ -156,39 +146,24 @@ export default function SettingsScreen() {
             icon={Moon}
             title={t('settings.appearance')}
             description={t('settings.appearanceDesc')}
-            value={`${t(
-              settings.themeMode === 'system'
-                ? 'sa.auto'
-                : settings.themeMode === 'light'
-                  ? 'sa.light'
-                  : 'sa.dark',
-            )} · ${settings.textSize} pt`}
             onPress={() => router.push('/settings/appearance')}
           />
           <SettingRow
             icon={Languages}
             title={t('settings.language')}
             description={t('settings.languageDesc')}
-            value={
-              LANGUAGES.find((entry) => entry.id === settings.language)?.native ??
-              'English'
-            }
             onPress={() => router.push('/settings/language')}
           />
           <SettingRow
             icon={BellRing}
             title={t('settings.notifications')}
             description={t('settings.notificationsDesc')}
-            value={
-              reminderCount === 0 ? t('common.off') : `${reminderCount} ${t('common.on')}`
-            }
             onPress={() => router.push('/settings/notifications')}
           />
           <SettingRow
             icon={Compass}
             title={t('settings.prayer')}
             description={t('settings.prayerDesc')}
-            value={t(`sq.short.${settings.refreshMinutes}`)}
             onPress={() => router.push('/settings/prayer')}
           />
           <SettingRow
@@ -197,14 +172,12 @@ export default function SettingsScreen() {
             iconBackground={colors.goldSoft}
             title={t('settings.silent')}
             description={t('settings.silentDesc')}
-            value={settings.silentInMosque ? t('common.on') : t('common.off')}
             onPress={() => router.push('/settings/silent-mosque')}
           />
           <SettingRow
             icon={LayoutGrid}
             title={t('settings.widgets')}
             description={t('settings.widgetsDesc')}
-            value={settings.widgetsEnabled ? t('common.on') : t('common.off')}
             onPress={() => router.push('/widgets')}
           />
         </SettingsGroup>

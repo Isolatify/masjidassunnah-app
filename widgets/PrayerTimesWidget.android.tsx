@@ -16,12 +16,22 @@ const PrayerTimesWidget = (props: PrayerTimesProps) => {
       modifiers={[fillMaxSize(), background('#046739'), paddingAll(12)]}
     >
       <Row horizontalArrangement="spaceBetween" modifiers={[fillMaxWidth()]}>
-        <Text color='#E8C97A' style={{ fontSize: 11, fontWeight: '700'}}>
-          {props.label}
-        </Text>
-        <Text color='rgba(255,255,255,0.6)' style={{ fontSize: 10}}>
+        <Column>
+          <Text color='#E8C97A' style={{ fontSize: 10, fontWeight: '700', letterSpacing: 1.1}}>
+            MASJID AS-SUNNAH
+          </Text>
+          <Text color='#FFFFFF' style={{ fontSize: 17, fontWeight: '700'}}>
+            {props.label}
+          </Text>
+        </Column>
+        <Text color='rgba(255,255,255,0.72)' style={{ fontSize: 10}}>
           {props.dateLabel}
         </Text>
+      </Row>
+      <Row horizontalArrangement="spaceBetween" modifiers={[fillMaxWidth()]}>
+        <Text color='rgba(255,255,255,0.55)' style={{ fontSize: 9, fontWeight: '700'}}>PRAYER</Text>
+        <Text color='rgba(255,255,255,0.55)' style={{ fontSize: 9, fontWeight: '700'}}>ATHAN</Text>
+        <Text color='rgba(255,255,255,0.55)' style={{ fontSize: 9, fontWeight: '700'}}>IQAMAH</Text>
       </Row>
       {props.rows.map((row) => (
         <Row
@@ -29,19 +39,19 @@ const PrayerTimesWidget = (props: PrayerTimesProps) => {
           horizontalArrangement="spaceBetween"
           modifiers={[fillMaxWidth()]}
         >
-          <Text color='#FFFFFF' style={{ fontSize: 12, fontWeight: '500'}}>
+          <Text color='#FFFFFF' style={{ fontSize: 13, fontWeight: '600'}}>
             {row.name}
           </Text>
-          <Text color='rgba(255,255,255,0.82)' style={{ fontSize: 12}}>
+          <Text color='rgba(255,255,255,0.92)' style={{ fontSize: 13, fontWeight: '500'}}>
             {row.athan}
           </Text>
-          <Text color='rgba(255,255,255,0.55)' style={{ fontSize: 11}}>
+          <Text color='#E8C97A' style={{ fontSize: 12, fontWeight: '600'}}>
             {row.iqamah}
           </Text>
         </Row>
       ))}
       <Text color='rgba(255,255,255,0.55)' style={{ fontSize: 10}}>
-        {props.footer}
+        {props.footer} · Lakemba, NSW
       </Text>
     </Column>
   );

@@ -17,30 +17,41 @@ const PrayerTimesWidget = (props: PrayerTimesProps) => {
       modifiers={[padding({ all: 12 }), containerBackground('#046739', 'widget')]}
     >
       <HStack>
-        <Text modifiers={[font({ size: 11, weight: 'bold' }), foregroundStyle('#E8C97A')]}>
-          {props.label}
-        </Text>
+        <VStack alignment="leading" spacing={1}>
+          <Text modifiers={[font({ size: 9, weight: 'bold' }), foregroundStyle('#E8C97A')]}>
+            MASJID AS-SUNNAH
+          </Text>
+          <Text modifiers={[font({ size: 16, weight: 'bold' }), foregroundStyle('#FFFFFF')]}>
+            {props.label}
+          </Text>
+        </VStack>
         <Spacer />
-        <Text modifiers={[font({ size: 10 }), foregroundStyle('rgba(255,255,255,0.6)')]}>
+        <Text modifiers={[font({ size: 10 }), foregroundStyle('rgba(255,255,255,0.7)')]}>
           {props.dateLabel}
         </Text>
       </HStack>
+      <HStack spacing={4}>
+        <Text modifiers={[font({ size: 9, weight: 'bold' }), foregroundStyle('rgba(255,255,255,0.55)')]}>PRAYER</Text>
+        <Spacer />
+        <Text modifiers={[font({ size: 9, weight: 'bold' }), foregroundStyle('rgba(255,255,255,0.55)')]}>ATHAN</Text>
+        <Text modifiers={[font({ size: 9, weight: 'bold' }), foregroundStyle('rgba(255,255,255,0.55)')]}>IQAMAH</Text>
+      </HStack>
       {props.rows.map((row) => (
         <HStack key={row.name} spacing={4}>
-          <Text modifiers={[font({ size: 12, weight: 'medium' }), foregroundStyle('#FFFFFF')]}>
+          <Text modifiers={[font({ size: 12, weight: 'semibold' }), foregroundStyle('#FFFFFF')]}>
             {row.name}
           </Text>
           <Spacer />
-          <Text modifiers={[font({ size: 12 }), foregroundStyle('rgba(255,255,255,0.82)')]}>
+          <Text modifiers={[font({ size: 12, weight: 'medium' }), foregroundStyle('rgba(255,255,255,0.92)')]}>
             {row.athan}
           </Text>
-          <Text modifiers={[font({ size: 11 }), foregroundStyle('rgba(255,255,255,0.55)')]}>
+          <Text modifiers={[font({ size: 11, weight: 'semibold' }), foregroundStyle('#E8C97A')]}>
             {row.iqamah}
           </Text>
         </HStack>
       ))}
       <Text modifiers={[font({ size: 10 }), foregroundStyle('rgba(255,255,255,0.55)')]}>
-        {props.footer}
+        {props.footer} · Lakemba, NSW
       </Text>
     </VStack>
   );

@@ -17,25 +17,27 @@ const EventsWidget = (props: EventsProps) => {
       spacing={5}
       modifiers={[padding({ all: 14 }), containerBackground('#046739', 'widget')]}
     >
-      <HStack>
-        <Text modifiers={[font({ size: 11, weight: 'bold' }), foregroundStyle('#E8C97A')]}>
+      <VStack alignment="leading" spacing={1}>
+        <Text modifiers={[font({ size: 9, weight: 'bold' }), foregroundStyle('#E8C97A')]}>
+          COMMUNITY
+        </Text>
+        <Text modifiers={[font({ size: 16, weight: 'bold' }), foregroundStyle('#FFFFFF')]}>
           {props.label}
         </Text>
-        <Spacer />
-      </HStack>
+      </VStack>
       {props.items.map((item) => (
         <VStack key={item.title} alignment="leading" spacing={1}>
-          <Text modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle('#FFFFFF'), lineLimit(2)]}>
+          <Text modifiers={[font({ size: 14, weight: 'semibold' }), foregroundStyle('#FFFFFF'), lineLimit(2)]}>
             {item.title}
           </Text>
-          <Text modifiers={[font({ size: 10 }), foregroundStyle('rgba(255,255,255,0.65)')]}>
+          <Text modifiers={[font({ size: 10, weight: 'medium' }), foregroundStyle('#E8C97A')]}>
             {item.date}
           </Text>
         </VStack>
       ))}
       <Spacer />
       <Text modifiers={[font({ size: 10 }), foregroundStyle('rgba(255,255,255,0.55)')]}>
-        {props.footer}
+        MASJID AS-SUNNAH · {props.footer}
       </Text>
     </VStack>
   );

@@ -17,14 +17,19 @@ const HadithWidget = (props: HadithProps) => {
       spacing={4}
       modifiers={[padding({ all: 14 }), containerBackground('#046739', 'widget')]}
     >
-      <Text modifiers={[font({ size: 11, weight: 'bold' }), foregroundStyle('#E8C97A')]}>
-        {props.label}
-      </Text>
-      <Text modifiers={[font({ size: 13 }), foregroundStyle('#FFFFFF'), lineLimit(4)]}>
+      <VStack alignment="leading" spacing={1}>
+        <Text modifiers={[font({ size: 9, weight: 'bold' }), foregroundStyle('#E8C97A')]}>
+          DAILY REMINDER
+        </Text>
+        <Text modifiers={[font({ size: 16, weight: 'bold' }), foregroundStyle('#FFFFFF')]}>
+          {props.label}
+        </Text>
+      </VStack>
+      <Text modifiers={[font({ size: 14, weight: 'medium' }), foregroundStyle('#FFFFFF'), lineLimit(4)]}>
         {props.text}
       </Text>
       <Spacer />
-      <Text modifiers={[font({ size: 10 }), foregroundStyle('rgba(255,255,255,0.6)')]}>
+      <Text modifiers={[font({ size: 10, weight: 'semibold' }), foregroundStyle('#E8C97A')]}>
         {props.source}
       </Text>
     </VStack>

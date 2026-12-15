@@ -48,7 +48,7 @@ export type AppLanguage = 'en' | 'ar' | 'ur' | 'bn' | 'zh';
 
 export type OrientationMode = 'auto' | 'portrait' | 'landscape';
 
-export type TextSizeMode = 'auto' | 'custom';
+export type TextSizeMode = 'tiny' | 'small' | 'auto' | 'large' | 'super-large';
 
 /** Minutes between prayer-time checks. 0 means "as soon as changes are found". */
 export type RefreshInterval = 0 | 1 | 5 | 30 | 60 | 300 | 1440;
@@ -75,8 +75,9 @@ export type AppSettings = {
   iqamahReminders: boolean;
   shuruqReminders: boolean;
   hadithReminders: boolean;
+  hadithReminderTime: string;
+  skipIqamahInMosque: boolean;
   eventReminders: boolean;
-  liveReminders: boolean;
 
   offlinePrayerTimes: boolean;
   showSunrise: boolean;

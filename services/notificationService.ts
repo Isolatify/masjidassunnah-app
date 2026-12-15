@@ -4,13 +4,11 @@ import { Platform } from 'react-native';
 import {
   EVENTS_SEEN_KEY,
   NOTIFICATION_IDS_KEY,
-  SITE,
 } from '@/constants/config';
 import type { AppSettings, MasjidEvent } from '@/types';
 import {
   addDaysToKey,
   addMinutesToTime,
-  formatTime12,
   sydneyDateKey,
   weekKeys,
   zonedDate,
@@ -25,7 +23,6 @@ const SCHEDULE_DAYS = 5;
 const CHANNEL_ID = 'prayer';
 const HADITH_CHANNEL_ID = 'hadith';
 const EVENT_CHANNEL_ID = 'events';
-const HADITH_HOUR = 9;
 
 if (notificationsSupported) {
   Notifications.setNotificationHandler({
@@ -100,7 +97,6 @@ const anyPrayerReminder = (settings: AppSettings) =>
   settings.prayerReminders ||
   settings.iqamahReminders ||
   settings.shuruqReminders ||
-  settings.liveReminders ||
   settings.hadithReminders;
 
 type ScheduledInput = {
@@ -145,6 +141,7 @@ async function scheduleMany(
  */
 export async function syncNotifications(
   settings: AppSettings,
+  suppressTodayIqamah = false,
 ): Promise<SyncResult> {
   if (!notificationsSupported) {
     return { supported: false, scheduled: 0, permissionDenied: false };
@@ -186,10 +183,8 @@ export async function syncNotifications(
         const target = zonedDate(day.dateKey, prayer.time);
         if (target.getTime() > now + 60_000) {
           pending.push({
-            title: `${prayer.name} — ${formatTime12(prayer.time)}`,
-            body: prayer.iqamah
-              ? `Athan at ${SITE.name}. Iqamah at ${formatTime12(prayer.iqamah)}.`
-              : `Athan at ${SITE.name}.`,
+            title: `${prayer.name} Athan`,
+            body: `The call to prayer of ${prayer.name} has started`,
             date: target,
             channelId: CHANNEL_ID,
             data: { type: 'athan', dateKey: day.dateKey, prayer: prayer.key },
@@ -197,12 +192,16 @@ export async function syncNotifications(
         }
       }
 
-      if (settings.iqamahReminders && prayer.iqamah) {
+      if (
+        settings.iqamahReminders &&
+        prayer.iqamah &&
+        !(settings.skipIqamahInMosque && suppressTodayIqamah && day.dateKey === todayKey)
+      ) {
         const target = zonedDate(day.dateKey, prayer.iqamah);
         if (target.getTime() > now + 60_000) {
           pending.push({
-            title: `${prayer.name} Iqamah — ${formatTime12(prayer.iqamah)}`,
-            body: `The jamaah is beginning at ${SITE.name}.`,
+            title: `${prayer.name} Iqama`,
+            body: `The prayer of ${prayer.name} has started`,
             date: target,
             channelId: CHANNEL_ID,
             data: { type: 'iqamah', dateKey: day.dateKey, prayer: prayer.key },
@@ -210,33 +209,16 @@ export async function syncNotifications(
         }
       }
 
-      if (settings.liveReminders) {
-        // The jamaah starts two minutes after the athan.
-        const liveAt = addMinutesToTime(prayer.time, 2);
-        const target = zonedDate(day.dateKey, liveAt);
-        if (target.getTime() > now + 60_000) {
-          pending.push({
-            title: `Live now · ${prayer.name}`,
-            body: `The jamaah is praying now at ${SITE.name}.`,
-            date: target,
-            channelId: CHANNEL_ID,
-            data: { type: 'live', dateKey: day.dateKey, prayer: prayer.key },
-          });
-        }
-      }
     }
 
     if (settings.shuruqReminders) {
       const sunrise = day.prayers.find((prayer) => prayer.isSunrise);
       if (sunrise && sunrise.time !== '--:--') {
-        const target = zonedDate(
-          day.dateKey,
-          addMinutesToTime(sunrise.time, 15),
-        );
+        const target = zonedDate(day.dateKey, sunrise.time);
         if (target.getTime() > now + 60_000) {
           pending.push({
-            title: 'Shuruq + 15 minutes',
-            body: 'The sun has risen. Fajr time has ended.',
+            title: 'Shuruq Time!',
+            body: 'It is time for Sunrise',
             date: target,
             channelId: CHANNEL_ID,
             data: { type: 'shuruq', dateKey: day.dateKey },
@@ -248,17 +230,18 @@ export async function syncNotifications(
 
   if (settings.hadithReminders) {
     for (const dateKey of keys) {
-      const target = zonedDate(dateKey, `${String(HADITH_HOUR).padStart(2, '0')}:00`);
+      const target = zonedDate(dateKey, settings.hadithReminderTime);
       if (target.getTime() <= now + 60_000) continue;
-      let body = 'Open the app to read today\u2019s hadith.';
+      let body = 'Tap to read today\u2019s hadith.';
       try {
         const hadith = await getDailyHadith(dateKey);
-        body = `${hadith.text.slice(0, 160)}${hadith.text.length > 160 ? '…' : ''}`;
+        const excerpt = hadith.text.slice(0, 130);
+        body = `${excerpt}${hadith.text.length > excerpt.length ? '…' : ''} Tap to read`;
       } catch {
         // Keep the generic body.
       }
       pending.push({
-        title: 'Hadith of the day',
+        title: 'Hadith a Day',
         body,
         date: target,
         channelId: HADITH_CHANNEL_ID,
@@ -314,8 +297,8 @@ export async function notifyNewEvents(
   const first = fresh[0];
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: fresh.length === 1 ? 'New event at the masjid' : `${fresh.length} new events`,
-      body: first.title,
+      title: first.title,
+      body: `${first.summary.slice(0, 150)}${first.summary.length > 150 ? '…' : ''}`,
       data: { type: 'event', id: first.id },
     },
     trigger: null,

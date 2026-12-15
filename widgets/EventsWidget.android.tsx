@@ -14,25 +14,30 @@ const EventsWidget = (props: EventsProps) => {
       verticalArrangement="spaceBetween"
       modifiers={[fillMaxSize(), background('#046739'), paddingAll(14)]}
     >
-      <Text color='#E8C97A' style={{ fontSize: 11, fontWeight: '700'}}>
-        {props.label}
-      </Text>
+      <Column>
+        <Text color='#E8C97A' style={{ fontSize: 9, fontWeight: '700', letterSpacing: 1.2}}>
+          COMMUNITY
+        </Text>
+        <Text color='#FFFFFF' style={{ fontSize: 16, fontWeight: '700'}}>
+          {props.label}
+        </Text>
+      </Column>
       {props.items.map((item) => (
         <Column key={item.title}>
           <Text
             maxLines={1}
             overflow="ellipsis"
-            color='#FFFFFF' style={{ fontSize: 13, fontWeight: '600'}}
+            color='#FFFFFF' style={{ fontSize: 14, fontWeight: '600'}}
           >
             {item.title}
           </Text>
-          <Text color='rgba(255,255,255,0.65)' style={{ fontSize: 10}}>
+          <Text color='#E8C97A' style={{ fontSize: 10, fontWeight: '500'}}>
             {item.date}
           </Text>
         </Column>
       ))}
       <Text color='rgba(255,255,255,0.55)' style={{ fontSize: 10}}>
-        {props.footer}
+        MASJID AS-SUNNAH · {props.footer}
       </Text>
     </Column>
   );

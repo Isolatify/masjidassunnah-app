@@ -14,10 +14,13 @@ const SilentMosqueWidget = (props: SilentProps) => {
       verticalArrangement="spaceBetween"
       modifiers={[fillMaxSize(), background('#046739'), paddingAll(14)]}
     >
-      <Text color='#E8C97A' style={{ fontSize: 11, fontWeight: '700'}}>
+      <Text color='#E8C97A' style={{ fontSize: 9, fontWeight: '700', letterSpacing: 1.1}}>
+        MASJID AS-SUNNAH
+      </Text>
+      <Text color='#FFFFFF' style={{ fontSize: 16, fontWeight: '600'}}>
         {props.label}
       </Text>
-      <Text color='#FFFFFF' style={{ fontSize: 28, fontWeight: '700'}}>
+      <Text color='#FFFFFF' style={{ fontSize: 25, fontWeight: '700'}}>
         {props.state}
       </Text>
       <Spacer />

@@ -19,23 +19,33 @@ const NextPrayerWidget = (props: NextPrayerProps) => {
         containerBackground('#046739', 'widget'),
       ]}
     >
-      <Text modifiers={[font({ size: 11, weight: 'bold' }), foregroundStyle('#E8C97A')]}>
-        {props.label}
-      </Text>
-      <HStack alignment="firstTextBaseline">
-        <Text modifiers={[font({ size: 26, weight: 'bold' }), foregroundStyle('#FFFFFF')]}>
-          {props.name}
+      <VStack alignment="leading" spacing={1}>
+        <Text modifiers={[font({ size: 9, weight: 'bold' }), foregroundStyle('#E8C97A')]}>
+          MASJID AS-SUNNAH
         </Text>
+        <Text modifiers={[font({ size: 11, weight: 'semibold' }), foregroundStyle('rgba(255,255,255,0.75)')]}>
+          {props.label}
+        </Text>
+      </VStack>
+      <HStack alignment="center">
+        <VStack alignment="leading" spacing={0}>
+          <Text modifiers={[font({ size: 24, weight: 'bold' }), foregroundStyle('#FFFFFF')]}>
+            {props.name}
+          </Text>
+          <Text modifiers={[font({ size: 12 }), foregroundStyle('rgba(255,255,255,0.62)')]}>
+            {props.arabic}
+          </Text>
+        </VStack>
         <Spacer />
-        <Text modifiers={[font({ size: 15, weight: 'semibold' }), foregroundStyle('#FFFFFF')]}>
+        <Text modifiers={[font({ size: 15, weight: 'bold' }), foregroundStyle('#E8C97A')]}>
           {props.time}
         </Text>
       </HStack>
-      <Text modifiers={[font({ size: 12 }), foregroundStyle('rgba(255,255,255,0.72)')]}>
+      <Text modifiers={[font({ size: 11 }), foregroundStyle('rgba(255,255,255,0.72)')]}>
         {props.dateLabel}
       </Text>
       <Spacer />
-      <Text modifiers={[font({ size: 11 }), foregroundStyle('rgba(255,255,255,0.6)')]}>
+      <Text modifiers={[font({ size: 10 }), foregroundStyle('rgba(255,255,255,0.6)')]}>
         {props.hint}
       </Text>
     </VStack>

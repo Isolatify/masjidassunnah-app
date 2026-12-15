@@ -16,10 +16,13 @@ const QiblaWidget = (props: QiblaProps) => {
       spacing={2}
       modifiers={[padding({ all: 14 }), containerBackground('#046739', 'widget')]}
     >
-      <Text modifiers={[font({ size: 11, weight: 'bold' }), foregroundStyle('#E8C97A')]}>
+      <Text modifiers={[font({ size: 9, weight: 'bold' }), foregroundStyle('#E8C97A')]}>
+        MASJID AS-SUNNAH
+      </Text>
+      <Text modifiers={[font({ size: 11, weight: 'semibold' }), foregroundStyle('rgba(255,255,255,0.75)')]}>
         {props.label}
       </Text>
-      <Text modifiers={[font({ size: 30, weight: 'bold' }), foregroundStyle('#FFFFFF')]}>
+      <Text modifiers={[font({ size: 34, weight: 'bold' }), foregroundStyle('#FFFFFF')]}>
         {props.degrees}
       </Text>
       <Text modifiers={[font({ size: 12, weight: 'medium' }), foregroundStyle('rgba(255,255,255,0.82)')]}>

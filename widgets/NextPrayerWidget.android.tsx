@@ -16,24 +16,31 @@ const NextPrayerWidget = (props: NextPrayerProps) => {
       verticalArrangement="spaceBetween"
       modifiers={[fillMaxSize(), background('#046739'), paddingAll(14)]}
     >
-      <Text color='#E8C97A' style={{ fontSize: 11, fontWeight: '700'}}>
-        {props.label}
-      </Text>
-      <Row horizontalArrangement="spaceBetween" modifiers={[fillMaxWidth()]}>
-        <Text color='#FFFFFF' style={{ fontSize: 24, fontWeight: '700'}}>
-          {props.name}
+      <Column>
+        <Text color='#E8C97A' style={{ fontSize: 9, fontWeight: '700', letterSpacing: 1.2}}>
+          MASJID AS-SUNNAH
         </Text>
-        <Text color='#FFFFFF' style={{ fontSize: 15, fontWeight: '600'}}>
+        <Text color='rgba(255,255,255,0.72)' style={{ fontSize: 11, fontWeight: '600'}}>
+          {props.label}
+        </Text>
+      </Column>
+      <Row horizontalArrangement="spaceBetween" modifiers={[fillMaxWidth()]}>
+        <Column>
+          <Text color='#FFFFFF' style={{ fontSize: 25, fontWeight: '700'}}>
+            {props.name}
+          </Text>
+          <Text color='rgba(255,255,255,0.62)' style={{ fontSize: 12}}>
+            {props.arabic}
+          </Text>
+        </Column>
+        <Text color='#E8C97A' style={{ fontSize: 17, fontWeight: '700'}}>
           {props.time}
         </Text>
       </Row>
       <Text color='rgba(255,255,255,0.72)' style={{ fontSize: 12}}>
-        {props.dateLabel}
+        {props.dateLabel} · {props.hint}
       </Text>
-      <Spacer modifiers={[fillMaxHeight(0.05)]} />
-      <Text color='rgba(255,255,255,0.6)' style={{ fontSize: 11}}>
-        {props.hint}
-      </Text>
+      <Spacer modifiers={[fillMaxHeight(0.03)]} />
     </Column>
   );
 };

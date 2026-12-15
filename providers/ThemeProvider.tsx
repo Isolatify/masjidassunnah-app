@@ -29,8 +29,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
           ? 'dark'
           : 'light'
         : settings.themeMode;
-    const rawScale =
-      settings.textSizeMode === 'auto' ? 1 : settings.textSize / 15;
+    const rawScale = {
+      tiny: 0.85,
+      small: 0.93,
+      auto: 1,
+      large: 1.12,
+      'super-large': 1.25,
+      custom: 1,
+    }[settings.textSizeMode];
     return {
       colors: palettes[scheme],
       scheme,

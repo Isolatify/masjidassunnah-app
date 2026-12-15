@@ -16,10 +16,13 @@ const SilentMosqueWidget = (props: SilentProps) => {
       spacing={2}
       modifiers={[padding({ all: 14 }), containerBackground('#046739', 'widget')]}
     >
-      <Text modifiers={[font({ size: 11, weight: 'bold' }), foregroundStyle('#E8C97A')]}>
+      <Text modifiers={[font({ size: 9, weight: 'bold' }), foregroundStyle('#E8C97A')]}>
+        MASJID AS-SUNNAH
+      </Text>
+      <Text modifiers={[font({ size: 15, weight: 'semibold' }), foregroundStyle('#FFFFFF')]}>
         {props.label}
       </Text>
-      <Text modifiers={[font({ size: 28, weight: 'bold' }), foregroundStyle('#FFFFFF')]}>
+      <Text modifiers={[font({ size: 25, weight: 'bold' }), foregroundStyle('#FFFFFF')]}>
         {props.state}
       </Text>
       <Spacer />

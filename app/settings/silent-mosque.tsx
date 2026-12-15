@@ -1,5 +1,6 @@
 import { Building2, Info, MapPin, Users, VolumeX } from 'lucide-react-native';
-import { Platform, StyleSheet, Switch, View } from 'react-native';
+import * as Location from 'expo-location';
+import { Alert, Linking, Platform, StyleSheet, Switch, View } from 'react-native';
 import { PermissionCard } from '@/components/settings/PermissionCard';
 import { SettingRow } from '@/components/settings/SettingRow';
 import { SettingsGroup } from '@/components/settings/SettingsGroup';
@@ -10,6 +11,7 @@ import { radius, spacing } from '@/constants/spacing';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useSettings } from '@/providers/SettingsProvider';
 import { useAppTheme } from '@/providers/ThemeProvider';
+import { silentMode } from '@/modules/silent-mode';
 
 /** Master switch, scope and the platform facts for Silent in Mosque. */
 export default function SilentMosqueSettingsScreen() {
@@ -31,9 +33,39 @@ export default function SilentMosqueSettingsScreen() {
             right={
               <Switch
                 value={settings.silentInMosque}
-                onValueChange={(silentInMosque) =>
-                  updateSettings({ silentInMosque })
-                }
+                onValueChange={async (silentInMosque) => {
+                  if (!silentInMosque) {
+                    updateSettings({ silentInMosque: false });
+                    return;
+                  }
+                  if (Platform.OS === 'android' && !silentMode.hasPolicyAccess()) {
+                    Alert.alert(t('ss.dndTitle'), t('ss.dndBody'), [
+                      { text: t('sn.notNow'), style: 'cancel' },
+                      { text: t('ss.dndAction'), onPress: () => silentMode.requestPolicyAccess() },
+                    ]);
+                    return;
+                  }
+                  if (Platform.OS === 'android') {
+                    const foreground = await Location.requestForegroundPermissionsAsync();
+                    if (!foreground.granted) return;
+                    const background = await Location.getBackgroundPermissionsAsync();
+                    if (!background.granted) {
+                      Alert.alert(t('ss.backgroundTitle'), t('ss.backgroundBody'), [
+                        { text: t('sn.notNow'), style: 'cancel' },
+                        {
+                          text: t('ss.backgroundAction'),
+                          onPress: async () => {
+                            const result = await Location.requestBackgroundPermissionsAsync().catch(() => null);
+                            if (result?.granted) updateSettings({ silentInMosque: true });
+                            else Alert.alert(t('ss.backgroundTitle'), t('ss.backgroundDenied'));
+                          },
+                        },
+                      ]);
+                      return;
+                    }
+                  }
+                  updateSettings({ silentInMosque: true });
+                }}
                 trackColor={{ false: colors.borderStrong, true: colors.primary }}
                 thumbColor="#FFFFFF"
                 ios_backgroundColor={colors.borderStrong}
@@ -106,6 +138,7 @@ export default function SilentMosqueSettingsScreen() {
           <Info size={16} color={colors.gold} strokeWidth={1.9} />
           <AppText variant="caption" color={colors.textSecondary} style={styles.infoText}>
             {ios ? t('ss.iosInfo') : t('ss.androidInfo')}
+          {!ios && !silentMode.hasPolicyAccess() ? ` ${t('ss.dndRequired')}` : ''}
           </AppText>
         </View>
       </Reveal>

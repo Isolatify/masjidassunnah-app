@@ -46,20 +46,14 @@ export function widgetsAvailable(): boolean {
 const isLanguage = (value: unknown): value is AppLanguage =>
   value === 'en' || value === 'ar' || value === 'ur' || value === 'bn' || value === 'zh';
 
-async function readSettings(): Promise<{ language: AppLanguage; silent: boolean }> {
+async function readSettings(): Promise<{ language: AppLanguage }> {
   try {
     const raw = await AsyncStorage.getItem(SETTINGS_STORAGE_KEY);
-    if (!raw) return { language: 'en', silent: false };
-    const parsed = JSON.parse(raw) as {
-      language?: unknown;
-      silentInMosque?: unknown;
-    };
-    return {
-      language: isLanguage(parsed.language) ? parsed.language : 'en',
-      silent: parsed.silentInMosque === true,
-    };
+    if (!raw) return { language: 'en' };
+    const parsed = JSON.parse(raw) as { language?: unknown };
+    return { language: isLanguage(parsed.language) ? parsed.language : 'en' };
   } catch {
-    return { language: 'en', silent: false };
+    return { language: 'en' };
   }
 }
 
@@ -73,7 +67,8 @@ export async function syncHomeWidgets(force = false): Promise<void> {
   lastRun = Date.now();
 
   try {
-    const { language, silent } = await readSettings();
+    const { language } = await readSettings();
+    const silentInside = await AsyncStorage.getItem('masjid.silent.inside.v1') === 'true';
     const t = (key: string) => translate(language, key);
 
     // Loaded here, not at module scope, so the web bundle never touches the
@@ -187,7 +182,7 @@ export async function syncHomeWidgets(force = false): Promise<void> {
 
     widgets.silent.updateSnapshot({
       label: t('widget.silent'),
-      state: silent ? t('widget.silentOn') : t('widget.silentOff'),
+      state: silentInside ? t('widget.silentOn') : t('widget.silentOff'),
       hint: t('widget.silentHint'),
     });
   } catch {

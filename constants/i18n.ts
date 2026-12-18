@@ -1,4 +1,4 @@
-import type { AppLanguage } from '@/types';
+﻿import type { AppLanguage } from '@/types';
 import { SETTINGS_STRINGS } from './i18n.settings';
 import { EXTRA_STRINGS } from './strings';
 
@@ -35,6 +35,14 @@ export type StringKey =
   | 'settings.language'
   | 'settings.languageDesc'
   | 'settings.notifications'
+  | 'settings.groupLook'
+  | 'settings.groupReminders'
+  | 'settings.groupContent'
+  | 'settings.remindersNote'
+  | 'settings.savedOnPhone'
+  | 'sa.textSizeHelp'
+  | 'sa.textSmaller'
+  | 'sa.textLarger'
   | 'settings.preferences'
   | 'settings.masjid'
   | 'settings.app'
@@ -112,6 +120,14 @@ const en: Dictionary = {
   'settings.saving': 'Saving',
   'settings.language': 'Language',
   'settings.languageDesc': 'The language of every screen',
+  'settings.groupLook': 'Look',
+  'settings.groupReminders': 'Reminders',
+  'settings.groupContent': 'Content',
+  'settings.remindersNote': 'Reminders are scheduled from the masjid timetable for the next five days.',
+  'settings.savedOnPhone': 'Saved on this phone only',
+  'sa.textSizeHelp': 'Every label in the app follows this size.',
+  'sa.textSmaller': 'Smaller text',
+  'sa.textLarger': 'Larger text',
   'settings.notifications': 'Notifications',
   'common.today': 'Today',
   'common.tomorrow': 'Tomorrow',
@@ -154,6 +170,14 @@ const ar: Dictionary = {
   'settings.saving': 'جارٍ الحفظ',
   'settings.language': 'اللغة',
   'settings.languageDesc': 'لغة جميع الشاشات',
+  'settings.groupLook': 'المظهر',
+  'settings.groupReminders': 'التذكيرات',
+  'settings.groupContent': 'المحتوى',
+  'settings.remindersNote': 'التذكيرات تُجدول من جدول المسجد للأيام الخمسة القادمة.',
+  'settings.savedOnPhone': 'محفوظ على هذا الهاتف فقط',
+  'sa.textSizeHelp': 'كل نص في التطبيق يتبع هذا الحجم.',
+  'sa.textSmaller': 'نص أصغر',
+  'sa.textLarger': 'نص أكبر',
   'settings.notifications': 'الإشعارات',
   'common.today': 'اليوم',
   'common.tomorrow': 'غدًا',
@@ -196,6 +220,14 @@ const ur: Dictionary = {
   'settings.saving': 'محفوظ ہو رہا ہے',
   'settings.language': 'زبان',
   'settings.languageDesc': 'ہر اسکرین کی زبان',
+  'settings.groupLook': 'ظاہری شکل',
+  'settings.groupReminders': 'یاد دہانیاں',
+  'settings.groupContent': 'مواد',
+  'settings.remindersNote': 'یاد دہانیاں مسجد کے ٹائم ٹیبل سے اگلے پانچ دن کے لیے شیڈیول ہوتی ہیں۔',
+  'settings.savedOnPhone': 'صرف اس فون پر محفوظ',
+  'sa.textSizeHelp': 'ایپ کا ہر متن اس سائز کی پیروی کرتا ہے۔',
+  'sa.textSmaller': 'چھوٹا متن',
+  'sa.textLarger': 'بڑا متن',
   'settings.notifications': 'اطلاعات',
   'common.today': 'آج',
   'common.tomorrow': 'کل',
@@ -238,6 +270,14 @@ const bn: Dictionary = {
   'settings.saving': 'সংরক্ষণ হচ্ছে',
   'settings.language': 'ভাষা',
   'settings.languageDesc': 'প্রতিটি স্ক্রিনের ভাষা',
+  'settings.groupLook': 'চেহারা',
+  'settings.groupReminders': 'মনে করানো',
+  'settings.groupContent': 'কনটেন্ট',
+  'settings.remindersNote': 'মনে করানো মসজিদের সময়সূচি থেকে পরের পাঁচ দিনের জন্য নির্ধারিত হয়।',
+  'settings.savedOnPhone': 'শুধু এই ফোনে সংরক্ষিত',
+  'sa.textSizeHelp': 'অ্যাপের প্রতিটি লেখা এই আকার অনুসরণ করে।',
+  'sa.textSmaller': 'ছোট লেখা',
+  'sa.textLarger': 'বড় লেখা',
   'settings.notifications': 'বিজ্ঞপ্তি',
   'common.today': 'আজ',
   'common.tomorrow': 'আগামীকাল',
@@ -280,6 +320,14 @@ const zh: Dictionary = {
   'settings.saving': '保存中',
   'settings.language': '语言',
   'settings.languageDesc': '所有界面的语言',
+  'settings.groupLook': '外观',
+  'settings.groupReminders': '提醒',
+  'settings.groupContent': '内容',
+  'settings.remindersNote': '提醒根据清真寺时间表安排未来五天。',
+  'settings.savedOnPhone': '仅保存在此手机上',
+  'sa.textSizeHelp': '应用中的每个文字都跟随此大小。',
+  'sa.textSmaller': '更小文字',
+  'sa.textLarger': '更大文字',
   'settings.notifications': '通知',
   'common.today': '今天',
   'common.tomorrow': '明天',

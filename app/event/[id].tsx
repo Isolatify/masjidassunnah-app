@@ -35,7 +35,12 @@ import { ImageViewer } from '@/components/ui/ImageViewer';
 import { Reveal } from '@/components/ui/Reveal';
 import { SubScreen } from '@/components/ui/SubScreen';
 import { SITE } from '@/constants/config';
-import { gutter, radius, spacing } from '@/constants/spacing';
+import {
+  gutter,
+  radius,
+  spacing,
+  stackPageClearance,
+} from '@/constants/spacing';
 import { useEvents } from '@/hooks/useEvents';
 import { useSettings } from '@/providers/SettingsProvider';
 import { useAppTheme } from '@/providers/ThemeProvider';
@@ -45,6 +50,9 @@ import {
   eventTimeLabel,
   localizedRecurringLabel,
 } from '@/utils/events';
+
+/** Height of the floating action bar, used to keep the copy clear of it. */
+const EVENT_BAR_HEIGHT = 88;
 
 /** One audience word from the feed, in the chosen language. */
 function audienceWord(
@@ -157,7 +165,10 @@ export default function EventDetailScreen() {
     <View style={[styles.flex, { backgroundColor: colors.background }]}>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 138 }}
+        contentContainerStyle={{
+          // Clears the floating action bar and its glass, with air under it.
+          paddingBottom: stackPageClearance(insets.bottom, EVENT_BAR_HEIGHT),
+        }}
       >
         <View style={styles.hero}>
           <Pressable

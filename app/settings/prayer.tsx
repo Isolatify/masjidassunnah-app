@@ -75,6 +75,7 @@ export default function PrayerSettingsScreen() {
             icon={RefreshCw}
             title={t('sq.autoRefresh')}
             description={t('sq.autoRefreshDesc')}
+            value={t(`sq.short.${settings.refreshMinutes}`)}
             onPress={() => setRefreshSheet(true)}
           />
         </SettingsGroup>

@@ -1,13 +1,15 @@
-import { useState } from 'react';
-import { Alert, Linking, Switch } from 'react-native';
+import * as Notifications from 'expo-notifications';
 import {
   BellRing,
   BookOpen,
   CalendarPlus,
+  Radio,
+  Send,
   Sunrise,
   Timer,
 } from 'lucide-react-native';
-import { OptionSheet } from '@/components/settings/OptionSheet';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, Linking, Switch } from 'react-native';
 import { PermissionCard } from '@/components/settings/PermissionCard';
 import { SettingRow } from '@/components/settings/SettingRow';
 import { SettingsGroup } from '@/components/settings/SettingsGroup';
@@ -17,6 +19,7 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { useSettings } from '@/providers/SettingsProvider';
 import { useAppTheme } from '@/providers/ThemeProvider';
 import {
+  countScheduled,
   ensureNotificationPermission,
   notificationsSupported,
   syncNotifications,
@@ -28,57 +31,151 @@ type ReminderKey =
   | 'iqamahReminders'
   | 'shuruqReminders'
   | 'hadithReminders'
-  | 'eventReminders';
+  | 'eventReminders'
+  | 'liveReminders';
 
-const HADITH_TIMES = ['06:00', '07:00', '08:00', '09:00', '12:00', '18:00'];
-const timeLabel = (time: string) => {
-  const [hour, minute] = time.split(':').map(Number);
-  const suffix = hour >= 12 ? 'PM' : 'AM';
-  return `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${suffix}`;
-};
-
+/** The six reminders, each with a real switch and a real permission. */
 export default function NotificationSettingsScreen() {
   const { colors } = useAppTheme();
   const { settings, updateSettings, t } = useSettings();
   const permissions = usePermissions();
-  const [timePickerOpen, setTimePickerOpen] = useState(false);
 
+  /**
+   * The newest settings as they are on screen. A tap used to hand the
+   * scheduler a copy captured when the screen rendered, so turning a reminder
+   * off re-scheduled it, and two quick taps fought each other. Every call now
+   * reads from this ref, which the effect below keeps current.
+   */
+  const latest = useRef<AppSettings>(settings);
+  useEffect(() => {
+    latest.current = settings;
+  }, [settings]);
+
+  const [pendingCount, setPendingCount] = useState<number | null>(null);
+  const refreshCount = useCallback(() => {
+    countScheduled()
+      .then(setPendingCount)
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    refreshCount();
+  }, [refreshCount, settings]);
+
+  /** Rebuilds the schedule from the settings currently on screen. */
+  const apply = useCallback(() => {
+    syncNotifications(latest.current)
+      .then(() => refreshCount())
+      .catch(() => undefined);
+  }, [refreshCount]);
+
+  /**
+   * The switch moves first; the disk write and the scheduling follow. Turning
+   * a reminder off always cancels, even when permission was never granted,
+   * because something may still be pending from an earlier install.
+   */
   const handleReminder = (key: ReminderKey, value: boolean) => {
     updateSettings({ [key]: value });
-    if (!value || !notificationsSupported) {
-      if (!value) syncNotifications({ ...settings, [key]: false }).catch(() => undefined);
+    latest.current = { ...latest.current, [key]: value };
+
+    if (!value) {
+      apply();
       return;
     }
+    if (!notificationsSupported) return;
+
     (async () => {
       const granted = await ensureNotificationPermission().catch(() => false);
       permissions.refresh().catch(() => undefined);
       if (!granted) {
         updateSettings({ [key]: false });
+        latest.current = { ...latest.current, [key]: false };
         Alert.alert(t('sn.offTitle'), t('sn.offBody'), [
           { text: t('sn.notNow'), style: 'cancel' },
-          { text: t('sn.openSettings'), onPress: () => Linking.openSettings().catch(() => undefined) },
+          {
+            text: t('sn.openSettings'),
+            onPress: () => {
+              Linking.openSettings().catch(() => undefined);
+            },
+          },
         ]);
+        apply();
         return;
       }
-      syncNotifications({ ...settings, [key]: true } as AppSettings).catch(() => undefined);
+      apply();
     })();
   };
 
-  const toggle = (key: ReminderKey, label: string) => (
+  /** Turns every reminder off and clears what the phone already holds. */
+  const turnAllOff = () => {
+    const next = {
+      ...latest.current,
+      prayerReminders: false,
+      iqamahReminders: false,
+      shuruqReminders: false,
+      hadithReminders: false,
+      eventReminders: false,
+      liveReminders: false,
+    };
+    latest.current = next;
+    updateSettings({
+      prayerReminders: false,
+      iqamahReminders: false,
+      shuruqReminders: false,
+      hadithReminders: false,
+      eventReminders: false,
+      liveReminders: false,
+    });
+    apply();
+  };
+
+  /** Proves the notification path on the phone in one tap. */
+  const sendTest = async () => {
+    if (!notificationsSupported) {
+      Alert.alert(t('sn.phoneOnly'), t('sn.phoneOnlyBody'));
+      return;
+    }
+    const granted = await ensureNotificationPermission().catch(() => false);
+    permissions.refresh().catch(() => undefined);
+    if (!granted) {
+      Alert.alert(t('sn.offTitle'), t('sn.allowFirst'), [
+        { text: t('sn.notNow'), style: 'cancel' },
+        { text: t('sn.openSettings'), onPress: () => permissions.openSettings() },
+      ]);
+      return;
+    }
+    try {
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          title: 'Masjid As-Sunnah',
+          body: t('sn.testBody'),
+        },
+        trigger: null,
+      });
+      Alert.alert(t('sn.testSentTitle'), t('sn.testSentBody'));
+    } catch {
+      Alert.alert(t('sn.testFailTitle'), t('sn.testFailBody'));
+    }
+  };
+
+  const toggle = (key: ReminderKey, accessibilityLabel: string) => (
     <Switch
       value={settings[key]}
       onValueChange={(value) => handleReminder(key, value)}
       trackColor={{ false: colors.borderStrong, true: colors.primary }}
       thumbColor="#FFFFFF"
       ios_backgroundColor={colors.borderStrong}
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
     />
   );
 
-  const timeOptions = HADITH_TIMES.map((value) => ({
-    value,
-    label: timeLabel(value),
-  }));
+  const anyOn =
+    settings.prayerReminders ||
+    settings.iqamahReminders ||
+    settings.shuruqReminders ||
+    settings.hadithReminders ||
+    settings.eventReminders ||
+    settings.liveReminders;
 
   return (
     <SubScreen title={t('sn.title')}>
@@ -86,7 +183,9 @@ export default function NotificationSettingsScreen() {
         <PermissionCard
           icon={BellRing}
           title={t('sn.perm')}
-          description={notificationsSupported ? t('sn.permLocal') : t('sn.permWeb')}
+          description={
+            notificationsSupported ? t('sn.permLocal') : t('sn.permWeb')
+          }
           state={permissions.notifications}
           busy={permissions.busy === 'notifications'}
           onAllow={permissions.requestNotifications}
@@ -94,57 +193,77 @@ export default function NotificationSettingsScreen() {
         />
       </Reveal>
 
-      <Reveal delay={120}>
+      <Reveal delay={60}>
         <SettingsGroup
           title={t('sn.reminders')}
-          footnote={notificationsSupported ? t('sn.footnote') : t('sn.footnoteWeb')}
+          footnote={
+            notificationsSupported ? t('sn.footnote') : t('sn.footnoteWeb')
+          }
         >
-          <SettingRow icon={BellRing} title={t('sn.athan')} description={t('sn.athanDesc')} right={toggle('prayerReminders', t('sn.athan'))} />
-          <SettingRow icon={Timer} title={t('sn.iqama')} description={t('sn.iqamaDesc')} right={toggle('iqamahReminders', t('sn.iqama'))} />
+          <SettingRow
+            icon={BellRing}
+            title={t('sn.athan')}
+            description={t('sn.athanDesc')}
+            right={toggle('prayerReminders', t('sn.athan'))}
+          />
           <SettingRow
             icon={Timer}
-            title={t('sn.skipIqamah')}
-            description={t('sn.skipIqamahDesc')}
-            right={
-              <Switch
-                value={settings.skipIqamahInMosque}
-                onValueChange={(skipIqamahInMosque) => {
-                  updateSettings({ skipIqamahInMosque });
-                  syncNotifications({ ...settings, skipIqamahInMosque }).catch(() => undefined);
-                }}
-                trackColor={{ false: colors.borderStrong, true: colors.primary }}
-                thumbColor="#FFFFFF"
-                ios_backgroundColor={colors.borderStrong}
-                accessibilityLabel={t('sn.skipIqamah')}
-              />
-            }
+            title={t('sn.iqama')}
+            description={t('sn.iqamaDesc')}
+            right={toggle('iqamahReminders', t('sn.iqama'))}
           />
-          <SettingRow icon={Sunrise} title={t('sn.shuruq')} description={t('sn.shuruqDesc')} right={toggle('shuruqReminders', t('sn.shuruq'))} />
-          <SettingRow icon={BookOpen} title={t('sn.hadith')} description={t('sn.hadithDesc')} right={toggle('hadithReminders', t('sn.hadith'))} />
-          {settings.hadithReminders ? (
-            <SettingRow
-              icon={BookOpen}
-              title={t('sn.hadithTime')}
-              description={timeLabel(settings.hadithReminderTime)}
-              onPress={() => setTimePickerOpen(true)}
-            />
-          ) : null}
-          <SettingRow icon={CalendarPlus} title={t('sn.event')} description={t('sn.eventDesc')} right={toggle('eventReminders', t('sn.event'))} />
+          <SettingRow
+            icon={Sunrise}
+            title={t('sn.shuruq')}
+            description={t('sn.shuruqDesc')}
+            right={toggle('shuruqReminders', t('sn.shuruq'))}
+          />
+          <SettingRow
+            icon={BookOpen}
+            title={t('sn.hadith')}
+            description={t('sn.hadithDesc')}
+            right={toggle('hadithReminders', t('sn.hadith'))}
+          />
+          <SettingRow
+            icon={CalendarPlus}
+            title={t('sn.event')}
+            description={t('sn.eventDesc')}
+            right={toggle('eventReminders', t('sn.event'))}
+          />
+          <SettingRow
+            icon={Radio}
+            title={t('sn.live')}
+            description={t('sn.liveDesc')}
+            right={toggle('liveReminders', t('sn.live'))}
+          />
         </SettingsGroup>
       </Reveal>
 
-      <OptionSheet
-        visible={timePickerOpen}
-        title={t('sn.hadithTime')}
-        options={timeOptions}
-        value={settings.hadithReminderTime}
-        onSelect={(hadithReminderTime) => {
-          updateSettings({ hadithReminderTime });
-          setTimePickerOpen(false);
-          syncNotifications({ ...settings, hadithReminderTime }).catch(() => undefined);
-        }}
-        onClose={() => setTimePickerOpen(false)}
-      />
+      <Reveal delay={120}>
+        <SettingsGroup
+          title={t('sn.check')}
+          footnote={
+            notificationsSupported && pendingCount !== null
+              ? `${t('sn.scheduledOnPhone')} · ${pendingCount}`
+              : undefined
+          }
+        >
+          <SettingRow
+            icon={Send}
+            title={t('sn.sendTest')}
+            description={t('sn.sendTestDesc')}
+            onPress={sendTest}
+          />
+          {anyOn ? (
+            <SettingRow
+              icon={BellRing}
+              title={t('sn.turnAllOff')}
+              description={t('sn.turnAllOffDesc')}
+              onPress={turnAllOff}
+            />
+          ) : null}
+        </SettingsGroup>
+      </Reveal>
     </SubScreen>
   );
 }

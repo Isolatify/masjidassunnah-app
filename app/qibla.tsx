@@ -396,7 +396,10 @@ export default function QiblaScreen() {
       </View>
 
       <View
-        style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 14) }]}
+        style={[
+          styles.footer,
+          { paddingBottom: Math.max(insets.bottom, 14) + spacing.base },
+        ]}
       >
         <Glass radius={26} variant="strong" forceDark style={styles.infoCard}>
           <View style={styles.infoRow}>

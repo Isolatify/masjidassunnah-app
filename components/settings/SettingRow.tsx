@@ -20,6 +20,12 @@ type SettingRowProps = {
   accessibilityHint?: string;
   /** Extra content under the row, inside the same tap target. */
   children?: React.ReactNode;
+  /**
+   * Put the icon and label on the first line and the control (passed as
+   * `children`) on the next, full width: for a control that needs room, such
+   * as a segmented switch or a stepper.
+   */
+  stacked?: boolean;
 };
 
 /**
@@ -38,9 +44,43 @@ export function SettingRow({
   chevron,
   accessibilityHint,
   children,
+  stacked = false,
 }: SettingRowProps) {
   const { colors } = useAppTheme();
   const tint = iconTint ?? colors.primary;
+
+  if (stacked) {
+    return (
+      <View style={styles.stackedRow}>
+        <View style={styles.stackedHead}>
+          {Icon ? (
+            <View
+              style={[
+                styles.iconTile,
+                { backgroundColor: iconBackground ?? colors.primarySoft },
+              ]}
+            >
+              <Icon size={18} color={tint} strokeWidth={1.9} />
+            </View>
+          ) : null}
+          <View style={styles.textBlock}>
+            <AppText variant="bodyMedium">{title}</AppText>
+            {description ? (
+              <AppText variant="caption" color={colors.textMuted} style={styles.description}>
+                {description}
+              </AppText>
+            ) : null}
+          </View>
+          {value ? (
+            <AppText variant="small" color={colors.textMuted} numberOfLines={1}>
+              {value}
+            </AppText>
+          ) : null}
+        </View>
+        {children}
+      </View>
+    );
+  }
 
   const content = (
     <>
@@ -110,6 +150,16 @@ const styles = StyleSheet.create({
     minHeight: 64,
     paddingHorizontal: spacing.base,
     paddingVertical: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  stackedRow: {
+    paddingHorizontal: spacing.base,
+    paddingVertical: spacing.md + 2,
+    gap: spacing.xs,
+  },
+  stackedHead: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,

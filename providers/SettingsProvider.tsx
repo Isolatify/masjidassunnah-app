@@ -41,9 +41,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   iqamahReminders: false,
   shuruqReminders: false,
   hadithReminders: false,
-  hadithReminderTime: '09:00',
-  skipIqamahInMosque: false,
   eventReminders: false,
+  liveReminders: false,
 
   offlinePrayerTimes: true,
   showSunrise: true,
@@ -83,13 +82,7 @@ const isOrientation = (value: unknown): value is OrientationMode =>
   value === 'auto' || value === 'portrait' || value === 'landscape';
 
 const isTextSizeMode = (value: unknown): value is TextSizeMode =>
-  value === 'tiny' || value === 'small' || value === 'auto' ||
-  value === 'large' || value === 'super-large';
-
-const normalizeHadithTime = (value: unknown): string =>
-  typeof value === 'string' && /^([01]\\d|2[0-3]):[0-5]\\d$/.test(value)
-    ? value
-    : DEFAULT_SETTINGS.hadithReminderTime;
+  value === 'auto' || value === 'custom';
 
 const LANGUAGES: AppLanguage[] = ['en', 'ar', 'ur', 'bn', 'zh'];
 
@@ -147,11 +140,9 @@ function normalizeSettings(value: unknown): AppSettings {
     orientation: isOrientation(raw.orientation)
       ? raw.orientation
       : DEFAULT_SETTINGS.orientation,
-    textSizeMode: (raw as { textSizeMode?: string }).textSizeMode === 'custom'
-      ? 'auto'
-      : isTextSizeMode(raw.textSizeMode)
-        ? raw.textSizeMode
-        : DEFAULT_SETTINGS.textSizeMode,
+    textSizeMode: isTextSizeMode(raw.textSizeMode)
+      ? raw.textSizeMode
+      : DEFAULT_SETTINGS.textSizeMode,
     textSize,
     widgetsEnabled: toBool(raw.widgetsEnabled, true),
 
@@ -159,9 +150,8 @@ function normalizeSettings(value: unknown): AppSettings {
     iqamahReminders: toBool(raw.iqamahReminders, false),
     shuruqReminders: toBool(raw.shuruqReminders, false),
     hadithReminders: toBool(raw.hadithReminders, false),
-    hadithReminderTime: normalizeHadithTime(raw.hadithReminderTime),
-    skipIqamahInMosque: toBool(raw.skipIqamahInMosque, false),
     eventReminders: toBool(raw.eventReminders, false),
+    liveReminders: toBool(raw.liveReminders, false),
 
     offlinePrayerTimes: toBool(raw.offlinePrayerTimes, true),
     showSunrise: toBool(raw.showSunrise, DEFAULT_SETTINGS.showSunrise),
@@ -245,13 +235,6 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         });
     }, 180);
     return () => clearTimeout(timer);
-  }, [settings, ready]);
-
-  useEffect(() => {
-    if (!hydrated.current || !ready) return;
-    if (settings.skipIqamahInMosque) {
-      AsyncStorage.setItem('masjid.settings.v2', JSON.stringify(settings)).catch(() => undefined);
-    }
   }, [settings, ready]);
 
   const updateSettings = useCallback((patch: Partial<AppSettings>) => {

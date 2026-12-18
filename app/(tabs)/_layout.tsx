@@ -1,7 +1,7 @@
 import { Tabs } from 'expo-router';
 import { CalendarDays, Clock3, Home, Settings } from 'lucide-react-native';
 import { useEffect } from 'react';
-import { Platform, StyleSheet, type ColorValue } from 'react-native';
+import { StyleSheet, type ColorValue } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -10,23 +10,25 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Glass } from '@/components/ui/Glass';
-import { radius } from '@/constants/spacing';
+import {
+  TAB_BAR_HEIGHT,
+  TAB_BAR_MARGIN,
+  TAB_BAR_MIN_INSET,
+} from '@/constants/spacing';
 import { fonts } from '@/constants/typography';
 import { glassTokens } from '@/theme/glass';
 import { useSettings } from '@/providers/SettingsProvider';
 import { useAppTheme } from '@/providers/ThemeProvider';
 
 /**
- * iOS keeps the floating Liquid Glass capsule. Android uses the platform
- * convention: an opaque navigation bar that sits flush on the bottom edge and
- * extends behind the gesture area.
+ * The floating Liquid Glass tab bar on every platform. Content scrolls behind
+ * it edge-to-edge, and each page keeps a clear band above it (see `Screen`).
  */
 export default function TabsLayout() {
   const { colors, isDark } = useAppTheme();
   const { t } = useSettings();
   const insets = useSafeAreaInsets();
   const tokens = glassTokens[isDark ? 'dark' : 'light'];
-  const android = Platform.OS === 'android';
 
   const icon = (Icon: typeof Home) =>
     function TabIcon({
@@ -50,40 +52,22 @@ export default function TabsLayout() {
         tabBarHideOnKeyboard: true,
         tabBarActiveTintColor: colors.tabActive,
         tabBarInactiveTintColor: colors.tabInactive,
-        tabBarActiveBackgroundColor: android
-          ? isDark
-            ? 'rgba(95, 199, 154, 0.16)'
-            : 'rgba(2, 104, 57, 0.10)'
-          : isDark
-            ? 'rgba(95, 199, 154, 0.17)'
-            : 'rgba(2, 104, 57, 0.11)',
+        tabBarActiveBackgroundColor: isDark
+          ? 'rgba(95, 199, 154, 0.17)'
+          : 'rgba(2, 104, 57, 0.11)',
         tabBarLabelStyle: styles.label,
-        tabBarItemStyle: android ? styles.itemAndroid : styles.item,
+        tabBarItemStyle: styles.item,
         tabBarIconStyle: styles.icon,
-        tabBarBackground: () =>
-          android ? (
-            <Glass radius={0} variant="strong" style={StyleSheet.absoluteFill} />
-          ) : (
-            <Glass radius={30} variant="strong" style={StyleSheet.absoluteFill} />
-          ),
-        tabBarStyle: android
-          ? [
-              styles.barAndroid,
-              {
-                height: 62 + insets.bottom,
-                paddingBottom: Math.max(insets.bottom, 8),
-                backgroundColor: isDark ? '#0C1812' : '#FBFCFA',
-                borderTopColor: colors.border,
-                shadowColor: tokens.shadow,
-              },
-            ]
-          : [
-              styles.bar,
-              {
-                bottom: Math.max(insets.bottom, 10) + 6,
-                shadowColor: tokens.shadow,
-              },
-            ],
+        tabBarBackground: () => (
+          <Glass radius={30} variant="strong" style={StyleSheet.absoluteFill} />
+        ),
+        tabBarStyle: [
+          styles.bar,
+          {
+            bottom: Math.max(insets.bottom, TAB_BAR_MIN_INSET) + TAB_BAR_MARGIN,
+            shadowColor: tokens.shadow,
+          },
+        ],
       }}
     >
       <Tabs.Screen
@@ -143,7 +127,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 16,
     right: 16,
-    height: 72,
+    height: TAB_BAR_HEIGHT,
     borderRadius: 30,
     borderTopWidth: 0,
     backgroundColor: 'transparent',
@@ -155,25 +139,9 @@ const styles = StyleSheet.create({
     maxWidth: 520,
     alignSelf: 'center',
   },
-  barAndroid: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 4,
-    paddingTop: 6,
-    elevation: 0,
-    shadowOpacity: 0,
-  },
   item: {
     height: 58,
     borderRadius: 22,
-    marginHorizontal: 2,
-  },
-  itemAndroid: {
-    height: 52,
-    borderRadius: 16,
     marginHorizontal: 2,
   },
   icon: { marginTop: 2 },
@@ -182,6 +150,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     lineHeight: 14,
     marginTop: 0,
-    marginBottom: 2,
+    marginBottom: 0,
   },
 });

@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { Platform, StyleSheet, Switch, View } from 'react-native';
 import { SettingRow } from '@/components/settings/SettingRow';
 import { SettingsGroup } from '@/components/settings/SettingsGroup';
+import { ValueSlider } from '@/components/settings/ValueSlider';
 import { AppText } from '@/components/ui/AppText';
 import { Reveal } from '@/components/ui/Reveal';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
@@ -13,6 +14,9 @@ import { radius, spacing } from '@/constants/spacing';
 import { useSettings } from '@/providers/SettingsProvider';
 import { useAppTheme } from '@/providers/ThemeProvider';
 import type { OrientationMode } from '@/types';
+
+const TEXT_MIN = 14;
+const TEXT_MAX = 72;
 
 /** Theme, orientation, text size and widgets. */
 export default function AppearanceSettingsScreen() {
@@ -105,30 +109,50 @@ export default function AppearanceSettingsScreen() {
 
       <Reveal delay={120}>
         <SettingsGroup title={t('sa.textSize')}>
-          <View style={styles.control}>
-            <View style={styles.controlHead}>
-              <View style={[styles.iconTile, { backgroundColor: colors.primarySoft }]}>
-                <Type size={18} color={colors.primary} strokeWidth={1.9} />
-              </View>
-              <View style={styles.controlText}>
-                <AppText variant="bodyMedium">{t('sa.textSize')}</AppText>
-                <AppText variant="caption" color={colors.textMuted}>
-                  {t('sa.textPresetDesc')}
-                </AppText>
-              </View>
+          <SettingRow
+            icon={Type}
+            title={t('sa.autoTextSize')}
+            description={t('sa.autoTextSizeDesc')}
+            right={
+              <Switch
+                value={settings.textSizeMode === 'auto'}
+                onValueChange={(auto) =>
+                  updateSettings({ textSizeMode: auto ? 'auto' : 'custom' })
+                }
+                trackColor={{ false: colors.borderStrong, true: colors.primary }}
+                thumbColor="#FFFFFF"
+                ios_backgroundColor={colors.borderStrong}
+                accessibilityLabel={t('sa.autoTextSize')}
+              />
+            }
+          />
+          <View style={styles.sliderBlock}>
+            <View style={styles.sliderHead}>
+              <AppText variant="caption" color={colors.textMuted}>
+                14
+              </AppText>
+              <AppText variant="smallMedium" color={colors.primary}>
+                {settings.textSize} pt
+              </AppText>
+              <AppText variant="caption" color={colors.textMuted}>
+                72
+              </AppText>
             </View>
-            <SegmentedControl
+            <ValueSlider
+              value={settings.textSize}
+              min={TEXT_MIN}
+              max={TEXT_MAX}
+              onChange={(textSize) =>
+                // Dragging the slider takes over from Auto at once.
+                updateSettings({ textSize, textSizeMode: 'custom' })
+              }
               accessibilityLabel={t('sa.textSize')}
-              value={settings.textSizeMode}
-              onChange={(textSizeMode) => updateSettings({ textSizeMode })}
-              options={[
-                { value: 'tiny', label: t('sa.tiny') },
-                { value: 'small', label: t('sa.small') },
-                { value: 'auto', label: t('sa.defaultAuto') },
-                { value: 'large', label: t('sa.large') },
-                { value: 'super-large', label: t('sa.superLarge') },
-              ]}
             />
+            <AppText variant="caption" color={colors.textMuted} style={styles.sliderNote}>
+              {settings.textSizeMode === 'auto'
+                ? t('sa.followingDevice')
+                : t('sa.ownSize')}
+            </AppText>
           </View>
         </SettingsGroup>
       </Reveal>

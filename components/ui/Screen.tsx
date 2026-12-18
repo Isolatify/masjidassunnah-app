@@ -16,7 +16,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { gutter, tabBarSpace } from '@/constants/spacing';
+import { gutter, tabBarClearance } from '@/constants/spacing';
 import { useAppTheme } from '@/providers/ThemeProvider';
 import { AppText } from './AppText';
 import { Glass } from './Glass';
@@ -47,10 +47,11 @@ export function Screen({
   const insets = useSafeAreaInsets();
   const { colors } = useAppTheme();
   const paddingTop = insets.top + 10;
-  // A clear band under the last card so no page ends on the tab bar or the
-  // home indicator. Every page shares this and never sets its own.
-  const paddingBottom =
-    tabBarSpace + Math.max(insets.bottom, 12) + 24 + bottomSpace;
+  // A clear band under the last card so every page ends above the floating
+  // tab bar on every phone (gesture bar or three-button nav). This is applied
+  // after `contentStyle`, so a screen that sets its own paddingBottom still
+  // cannot crowd the bar.
+  const paddingBottom = tabBarClearance(insets.bottom, bottomSpace);
 
   const pull = useSharedValue(0);
   const scrollY = useRef(0);
@@ -197,12 +198,13 @@ export function Screen({
           {
             paddingTop,
             paddingHorizontal: horizontalPadding,
-            paddingBottom,
             maxWidth: 620,
             width: '100%',
             alignSelf: 'center',
           },
           contentStyle,
+          // Last, so no screen can pull its content under the floating bar.
+          { paddingBottom },
         ]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"

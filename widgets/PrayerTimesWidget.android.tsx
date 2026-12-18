@@ -1,71 +1,137 @@
-import { Column, Row, Text } from '@expo/ui/jetpack-compose';
+import { Box, Column, Row, Text } from '@expo/ui/jetpack-compose';
 import {
   background,
-  fillMaxSize,
+  cornerRadius,
   fillMaxWidth,
-  paddingAll,
+  openURL,
+  padding,
+  size,
+  weight,
+  width,
 } from '@expo/ui/jetpack-compose/modifiers';
 import { createWidget } from 'expo-widgets';
-import type { PrayerTimesProps } from './types';
+import { Card, Eyebrow } from './card.android';
+import { paletteFor, type PrayerTimesProps } from './types';
+
+const NAME_WIDTH = 96;
+const TIME_WIDTH = 64;
 
 const PrayerTimesWidget = (props: PrayerTimesProps) => {
   'widget';
+  const p = paletteFor(props.dark);
   return (
-    <Column
-      verticalArrangement="spaceBetween"
-      modifiers={[fillMaxSize(), background('#046739'), paddingAll(12)]}
-    >
-      <Row horizontalArrangement="spaceBetween" modifiers={[fillMaxWidth()]}>
-        <Column>
-          <Text color='#E8C97A' style={{ fontSize: 10, fontWeight: '700', letterSpacing: 1.1}}>
-            MASJID AS-SUNNAH
-          </Text>
-          <Text color='#FFFFFF' style={{ fontSize: 17, fontWeight: '700'}}>
-            {props.label}
-          </Text>
-        </Column>
-        <Text color='rgba(255,255,255,0.72)' style={{ fontSize: 10}}>
+    <Box modifiers={[openURL('masjidassunnah://prayer'), fillMaxWidth()]}>
+      <Card dark={props.dark} label={props.label}>
+        <Text
+          color={p.onCardMuted}
+          maxLines={1}
+          overflow="ellipsis"
+          style={{ fontSize: 10, fontWeight: '500' }}
+          modifiers={[fillMaxWidth(), padding(0, 7, 0, 0)]}
+        >
           {props.dateLabel}
         </Text>
-      </Row>
-      <Row horizontalArrangement="spaceBetween" modifiers={[fillMaxWidth()]}>
-        <Text color='rgba(255,255,255,0.55)' style={{ fontSize: 9, fontWeight: '700'}}>PRAYER</Text>
-        <Text color='rgba(255,255,255,0.55)' style={{ fontSize: 9, fontWeight: '700'}}>ATHAN</Text>
-        <Text color='rgba(255,255,255,0.55)' style={{ fontSize: 9, fontWeight: '700'}}>IQAMAH</Text>
-      </Row>
-      {props.rows.map((row) => (
-        <Row
-          key={row.name}
-          horizontalArrangement="spaceBetween"
-          modifiers={[fillMaxWidth()]}
-        >
-          <Text color='#FFFFFF' style={{ fontSize: 13, fontWeight: '600'}}>
-            {row.name}
-          </Text>
-          <Text color='rgba(255,255,255,0.92)' style={{ fontSize: 13, fontWeight: '500'}}>
-            {row.athan}
-          </Text>
-          <Text color='#E8C97A' style={{ fontSize: 12, fontWeight: '600'}}>
-            {row.iqamah}
+
+        {/* Column headings, so two times per row are never ambiguous. */}
+        <Row verticalArrangement="center" modifiers={[fillMaxWidth(), padding(0, 7, 0, 1)]}>
+          <Box modifiers={[width(NAME_WIDTH)]} />
+          <Box modifiers={[width(TIME_WIDTH)]}>
+            <Eyebrow color={p.onCardMuted} align="right">
+              {props.athanLabel}
+            </Eyebrow>
+          </Box>
+          <Box modifiers={[width(TIME_WIDTH)]}>
+            <Eyebrow color={p.onCardMuted} align="right">
+              {props.iqamahLabel}
+            </Eyebrow>
+          </Box>
+        </Row>
+
+        {props.rows.map((row) => {
+          const next = props.highlight != null && row.name === props.highlight;
+          return (
+            <Row
+              key={row.name}
+              verticalArrangement="center"
+              modifiers={[fillMaxWidth(), padding(0, 2, 0, 0)]}
+            >
+              <Row verticalArrangement="center" modifiers={[width(NAME_WIDTH)]}>
+                <Box
+                  modifiers={[
+                    size(4, 4),
+                    cornerRadius(2),
+                    background(next ? p.gold : p.onCardFaint),
+                  ]}
+                />
+                <Text
+                  color={next ? p.gold : p.onCard}
+                  maxLines={1}
+                  overflow="ellipsis"
+                  style={{ fontSize: 12, fontWeight: next ? '700' : '500' }}
+                  modifiers={[padding(6, 0, 0, 0)]}
+                >
+                  {row.name}
+                </Text>
+              </Row>
+              <Text
+                color={next ? p.onCard : p.onCardMuted}
+                maxLines={1}
+                style={{
+                  fontSize: 12,
+                  fontWeight: next ? '700' : '500',
+                  textAlign: 'right',
+                }}
+                modifiers={[width(TIME_WIDTH - 6)]}
+              >
+                {row.athan}
+              </Text>
+              <Text
+                color={next ? p.gold : p.onCardMuted}
+                maxLines={1}
+                style={{
+                  fontSize: 12,
+                  fontWeight: next ? '600' : '400',
+                  textAlign: 'right',
+                }}
+                modifiers={[width(TIME_WIDTH)]}
+              >
+                {row.iqamah}
+              </Text>
+            </Row>
+          );
+        })}
+
+        <Row verticalArrangement="center" modifiers={[fillMaxWidth(), padding(0, 6, 0, 0)]}>
+          <Box modifiers={[size(12, 2), cornerRadius(1), background(p.gold)]} />
+          <Text
+            color={p.onCardMuted}
+            maxLines={1}
+            overflow="ellipsis"
+            style={{ fontSize: 9.5 }}
+            modifiers={[weight(1), padding(6, 0, 0, 0)]}
+          >
+            {props.footer}
           </Text>
         </Row>
-      ))}
-      <Text color='rgba(255,255,255,0.55)' style={{ fontSize: 10}}>
-        {props.footer} · Lakemba, NSW
-      </Text>
-    </Column>
+      </Card>
+    </Box>
   );
 };
 
 export default createWidget('PrayerTimesWidget', PrayerTimesWidget, {
+  dark: false,
   label: 'Prayer times',
-  dateLabel: 'Today',
+  dateLabel: 'Thursday, 18 December',
   rows: [
     { name: 'Fajr', athan: '4:04 AM', iqamah: '4:24 AM' },
+    { name: 'Shuruq', athan: '5:40 AM', iqamah: '—' },
     { name: 'Dhuhr', athan: '12:50 PM', iqamah: '1:30 PM' },
     { name: 'Asr', athan: '4:35 PM', iqamah: '4:55 PM' },
     { name: 'Maghrib', athan: '8:01 PM', iqamah: '8:06 PM' },
     { name: 'Isha', athan: '9:38 PM', iqamah: '9:48 PM' },
   ],
-  footer: 'Athan · Iqamah',
+  highlight: 'Dhuhr',
+  athanLabel: 'Athan',
+  iqamahLabel: 'Iqamah',
+  footer: 'Masjid As-Sunnah',
 });

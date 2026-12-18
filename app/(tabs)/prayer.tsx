@@ -113,11 +113,7 @@ export default function PrayerScreen() {
   };
 
   return (
-    <Screen
-      refreshing={prayer.refreshing}
-      onRefresh={prayer.refresh}
-      contentStyle={styles.content}
-    >
+    <Screen refreshing={prayer.refreshing} onRefresh={prayer.refresh}>
       <View style={styles.topRow}>
         <View style={styles.headerText}>
           <AppText variant="label" color={colors.primary}>
@@ -370,7 +366,6 @@ function CountdownBanner({
 }
 
 const styles = StyleSheet.create({
-  content: { paddingBottom: 0 },
   topRow: {
     flexDirection: 'row',
     alignItems: 'flex-end',

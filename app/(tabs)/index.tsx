@@ -95,7 +95,6 @@ export default function HomeScreen() {
         prayer.refresh();
         events.refresh();
       }}
-      contentStyle={styles.content}
     >
       <View style={styles.header}>
         <View style={styles.brandRow}>
@@ -367,7 +366,6 @@ function EventCardSkeleton() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingBottom: 0 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

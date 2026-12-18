@@ -4,11 +4,13 @@ import { Platform } from 'react-native';
 import {
   EVENTS_SEEN_KEY,
   NOTIFICATION_IDS_KEY,
+  SITE,
 } from '@/constants/config';
 import type { AppSettings, MasjidEvent } from '@/types';
 import {
   addDaysToKey,
   addMinutesToTime,
+  formatTime12,
   sydneyDateKey,
   weekKeys,
   zonedDate,
@@ -23,6 +25,7 @@ const SCHEDULE_DAYS = 5;
 const CHANNEL_ID = 'prayer';
 const HADITH_CHANNEL_ID = 'hadith';
 const EVENT_CHANNEL_ID = 'events';
+const HADITH_HOUR = 9;
 
 if (notificationsSupported) {
   Notifications.setNotificationHandler({
@@ -69,22 +72,21 @@ export async function ensureNotificationPermission(): Promise<boolean> {
   return requested.granted;
 }
 
+/**
+ * Every schedule belongs to this app, so the OS is the source of truth for
+ * what is pending. Cancelling against the device (instead of only the ids we
+ * saved last time) removes duplicates a previous run, a crash or an older
+ * build left behind, and makes a launch-time sync idempotent.
+ */
 async function cancelScheduled(): Promise<void> {
   if (!notificationsSupported) return;
   try {
-    const raw = await AsyncStorage.getItem(NOTIFICATION_IDS_KEY);
-    const ids = raw ? (JSON.parse(raw) as string[]) : [];
-    await Promise.all(
-      ids.map((id) =>
-        Notifications.cancelScheduledNotificationAsync(id).catch(
-          () => undefined,
-        ),
-      ),
-    );
-    await AsyncStorage.removeItem(NOTIFICATION_IDS_KEY);
+    await Notifications.cancelAllScheduledNotificationsAsync();
   } catch {
-    // Nothing scheduled, or storage unavailable: nothing to clear.
+    // Nothing scheduled, or the scheduler is unavailable: nothing to clear.
   }
+  // The ids are all useless now; the stored list is only kept for migrations.
+  await AsyncStorage.removeItem(NOTIFICATION_IDS_KEY).catch(() => undefined);
 }
 
 type SyncResult = {
@@ -93,10 +95,64 @@ type SyncResult = {
   permissionDenied: boolean;
 };
 
+/**
+ * Rebuilds are slow (a network fetch plus dozens of schedules), so more than
+ * one was always in flight: launch, Silent in Mosque and every switch each
+ * started their own pass. Two passes that both insert the same five days is
+ * exactly how one reminder arrived four times. Only one pass may run at a
+ * time, and calls made during it collapse into a single follow-up pass that
+ * uses the newest settings.
+ */
+let running: Promise<SyncResult> | null = null;
+let queued: { settings: AppSettings; done: Promise<SyncResult> } | null = null;
+
+function startRun(settings: AppSettings): Promise<SyncResult> {
+  const done = rebuild(settings).finally(() => {
+    if (running === done) running = null;
+  });
+  running = done;
+  return done;
+}
+
+/** Rebuilds the reminder schedule from the settings given. */
+export function syncNotifications(settings: AppSettings): Promise<SyncResult> {
+  if (!notificationsSupported) {
+    return Promise.resolve({
+      supported: false,
+      scheduled: 0,
+      permissionDenied: false,
+    });
+  }
+
+  // Nothing is running: go now, with a fresh copy of the settings.
+  if (!running) return startRun({ ...settings });
+
+  // A pass is running. Remember only the newest wish, then run it once that
+  // pass has finished, so the last tap is always the one that wins.
+  if (queued) {
+    queued.settings = { ...settings };
+    return queued.done;
+  }
+
+  const entry = {
+    settings: { ...settings },
+    done: Promise.resolve(null as unknown as SyncResult),
+  };
+  entry.done = running
+    .catch(() => null)
+    .then(() => {
+      queued = null;
+      return startRun(entry.settings);
+    });
+  queued = entry;
+  return entry.done;
+}
+
 const anyPrayerReminder = (settings: AppSettings) =>
   settings.prayerReminders ||
   settings.iqamahReminders ||
   settings.shuruqReminders ||
+  settings.liveReminders ||
   settings.hadithReminders;
 
 type ScheduledInput = {
@@ -139,14 +195,7 @@ async function scheduleMany(
  * timetable. Nothing is scheduled when the feed is unreachable, so times are
  * never invented.
  */
-export async function syncNotifications(
-  settings: AppSettings,
-  suppressTodayIqamah = false,
-): Promise<SyncResult> {
-  if (!notificationsSupported) {
-    return { supported: false, scheduled: 0, permissionDenied: false };
-  }
-
+async function rebuild(settings: AppSettings): Promise<SyncResult> {
   await cancelScheduled();
 
   if (!anyPrayerReminder(settings) && !settings.eventReminders) {
@@ -183,8 +232,10 @@ export async function syncNotifications(
         const target = zonedDate(day.dateKey, prayer.time);
         if (target.getTime() > now + 60_000) {
           pending.push({
-            title: `${prayer.name} Athan`,
-            body: `The call to prayer of ${prayer.name} has started`,
+            title: `${prayer.name} — ${formatTime12(prayer.time)}`,
+            body: prayer.iqamah
+              ? `Athan at ${SITE.name}. Iqamah at ${formatTime12(prayer.iqamah)}.`
+              : `Athan at ${SITE.name}.`,
             date: target,
             channelId: CHANNEL_ID,
             data: { type: 'athan', dateKey: day.dateKey, prayer: prayer.key },
@@ -192,16 +243,12 @@ export async function syncNotifications(
         }
       }
 
-      if (
-        settings.iqamahReminders &&
-        prayer.iqamah &&
-        !(settings.skipIqamahInMosque && suppressTodayIqamah && day.dateKey === todayKey)
-      ) {
+      if (settings.iqamahReminders && prayer.iqamah) {
         const target = zonedDate(day.dateKey, prayer.iqamah);
         if (target.getTime() > now + 60_000) {
           pending.push({
-            title: `${prayer.name} Iqama`,
-            body: `The prayer of ${prayer.name} has started`,
+            title: `${prayer.name} Iqamah — ${formatTime12(prayer.iqamah)}`,
+            body: `The jamaah is beginning at ${SITE.name}.`,
             date: target,
             channelId: CHANNEL_ID,
             data: { type: 'iqamah', dateKey: day.dateKey, prayer: prayer.key },
@@ -209,16 +256,33 @@ export async function syncNotifications(
         }
       }
 
+      if (settings.liveReminders) {
+        // The jamaah starts two minutes after the athan.
+        const liveAt = addMinutesToTime(prayer.time, 2);
+        const target = zonedDate(day.dateKey, liveAt);
+        if (target.getTime() > now + 60_000) {
+          pending.push({
+            title: `Live now · ${prayer.name}`,
+            body: `The jamaah is praying now at ${SITE.name}.`,
+            date: target,
+            channelId: CHANNEL_ID,
+            data: { type: 'live', dateKey: day.dateKey, prayer: prayer.key },
+          });
+        }
+      }
     }
 
     if (settings.shuruqReminders) {
       const sunrise = day.prayers.find((prayer) => prayer.isSunrise);
       if (sunrise && sunrise.time !== '--:--') {
-        const target = zonedDate(day.dateKey, sunrise.time);
+        const target = zonedDate(
+          day.dateKey,
+          addMinutesToTime(sunrise.time, 15),
+        );
         if (target.getTime() > now + 60_000) {
           pending.push({
-            title: 'Shuruq Time!',
-            body: 'It is time for Sunrise',
+            title: 'Shuruq + 15 minutes',
+            body: 'The sun has risen. Fajr time has ended.',
             date: target,
             channelId: CHANNEL_ID,
             data: { type: 'shuruq', dateKey: day.dateKey },
@@ -230,18 +294,17 @@ export async function syncNotifications(
 
   if (settings.hadithReminders) {
     for (const dateKey of keys) {
-      const target = zonedDate(dateKey, settings.hadithReminderTime);
+      const target = zonedDate(dateKey, `${String(HADITH_HOUR).padStart(2, '0')}:00`);
       if (target.getTime() <= now + 60_000) continue;
-      let body = 'Tap to read today\u2019s hadith.';
+      let body = 'Open the app to read today\u2019s hadith.';
       try {
         const hadith = await getDailyHadith(dateKey);
-        const excerpt = hadith.text.slice(0, 130);
-        body = `${excerpt}${hadith.text.length > excerpt.length ? '…' : ''} Tap to read`;
+        body = `${hadith.text.slice(0, 160)}${hadith.text.length > 160 ? '…' : ''}`;
       } catch {
         // Keep the generic body.
       }
       pending.push({
-        title: 'Hadith a Day',
+        title: 'Hadith of the day',
         body,
         date: target,
         channelId: HADITH_CHANNEL_ID,
@@ -250,7 +313,17 @@ export async function syncNotifications(
     }
   }
 
-  const ids = await scheduleMany(pending);
+  // Two switches can describe the same moment (Live and the athan overlap
+  // when iqamah follows immediately). One alert per moment, never a stack.
+  const seen = new Set<string>();
+  const unique = pending.filter((item) => {
+    const key = `${item.date.getTime()}|${item.title}|${item.channelId}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
+  const ids = await scheduleMany(unique);
 
   await AsyncStorage.setItem(
     NOTIFICATION_IDS_KEY,
@@ -262,6 +335,17 @@ export async function syncNotifications(
     scheduled: ids.length,
     permissionDenied: false,
   };
+}
+
+/** How many reminders the phone currently holds, for the settings screen. */
+export async function countScheduled(): Promise<number> {
+  if (!notificationsSupported) return 0;
+  try {
+    const all = await Notifications.getAllScheduledNotificationsAsync();
+    return all.length;
+  } catch {
+    return 0;
+  }
 }
 
 /** Shows one notification when the events feed publishes something new. */
@@ -297,8 +381,8 @@ export async function notifyNewEvents(
   const first = fresh[0];
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: first.title,
-      body: `${first.summary.slice(0, 150)}${first.summary.length > 150 ? '…' : ''}`,
+      title: fresh.length === 1 ? 'New event at the masjid' : `${fresh.length} new events`,
+      body: first.title,
       data: { type: 'event', id: first.id },
     },
     trigger: null,

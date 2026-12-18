@@ -11,24 +11,16 @@ import {
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as ScreenOrientation from 'expo-screen-orientation';
-import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef, useState } from 'react';
-import { Platform } from 'react-native';
+import { useEffect } from 'react';
+import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Onboarding } from '@/components/onboarding/Onboarding';
-import { AppSplash } from '@/components/ui/AppSplash';
 import { SettingsProvider, useSettings } from '@/providers/SettingsProvider';
 import { ThemeProvider, useAppTheme } from '@/providers/ThemeProvider';
 import { primeDailyHadith } from '@/services/hadithService';
 import { syncNotifications } from '@/services/notificationService';
 import { syncHomeWidgets } from '@/services/widgetService';
-import { useSilentMosque } from '@/hooks/useSilentMosque';
-
-SplashScreen.preventAutoHideAsync().catch(() => undefined);
-
-/** How long the branded splash stays up at minimum. */
-const SPLASH_MIN_MS = 1_500;
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -52,22 +44,6 @@ export default function RootLayout() {
 function AppShell({ fontsReady }: { fontsReady: boolean }) {
   const { settings, ready, updateSettings } = useSettings();
   const { colors, isDark } = useAppTheme();
-  useSilentMosque();
-  const [splashGone, setSplashGone] = useState(false);
-  const startedAt = useRef(0);
-
-  useEffect(() => {
-    if (!startedAt.current) startedAt.current = Date.now();
-  }, []);
-
-  useEffect(() => {
-    if (!fontsReady || !ready) return;
-    SplashScreen.hideAsync().catch(() => undefined);
-    const elapsed = Date.now() - (startedAt.current || Date.now());
-    const wait = Math.max(0, SPLASH_MIN_MS - elapsed);
-    const timer = setTimeout(() => setSplashGone(true), wait);
-    return () => clearTimeout(timer);
-  }, [fontsReady, ready]);
 
   // Screen orientation follows the Appearance setting.
   useEffect(() => {
@@ -117,7 +93,8 @@ function AppShell({ fontsReady }: { fontsReady: boolean }) {
   }, [ready, settings.language]);
 
   if (!fontsReady || !ready) {
-    return <AppSplash visible />;
+    // No splash screen: hold a plain background until fonts and settings load.
+    return <View style={{ flex: 1, backgroundColor: colors.background }} />;
   }
 
   const app = settings.onboarded ? (
@@ -152,7 +129,6 @@ function AppShell({ fontsReady }: { fontsReady: boolean }) {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <StatusBar style={settings.onboarded ? (isDark ? 'light' : 'dark') : 'light'} />
       {app}
-      {!splashGone ? <AppSplash visible={!splashGone} /> : null}
     </GestureHandlerRootView>
   );
 }

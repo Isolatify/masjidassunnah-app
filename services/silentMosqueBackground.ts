@@ -63,7 +63,7 @@ if (!TaskManager.isTaskDefined(SILENT_MOSQUE_GEOFENCE_TASK)) {
 
     await AsyncStorage.setItem(SILENT_MOSQUE_INSIDE_KEY, String(inside)).catch(() => undefined);
     await setAndroidSilence(inside);
-    await syncNotifications(settings, inside).catch(() => undefined);
+    await syncNotifications(settings).catch(() => undefined);
     await syncHomeWidgets(true).catch(() => undefined);
   });
 }

@@ -10,5 +10,5 @@ web-build/
 scripts/
 
 # Legacy native projects kept for reference only; EAS prebuilds fresh ones.
-android/
-ios/
+/android/
+/ios/

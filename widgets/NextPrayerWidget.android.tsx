@@ -1,12 +1,11 @@
-import { Box, Column, Row, Text } from '@expo/ui/jetpack-compose';
+import { Box, Row, Text } from '@expo/ui/jetpack-compose';
 import {
   background,
   cornerRadius,
+  fillMaxSize,
   fillMaxWidth,
   openURL,
   padding,
-  size,
-  weight,
 } from '@expo/ui/jetpack-compose/modifiers';
 import { createWidget } from 'expo-widgets';
 import { Card, Eyebrow, Rail } from './card.android';
@@ -16,13 +15,12 @@ const NextPrayerWidget = (props: NextPrayerProps) => {
   'widget';
   const p = paletteFor(props.dark);
   return (
-    <Box modifiers={[openURL('masjidassunnah://prayer'), fillMaxWidth()]}>
+    <Box modifiers={[openURL('masjidassunnah://prayer'), fillMaxSize()]}>
       <Card
         dark={props.dark}
         label={props.label}
         right={
           <Row
-            verticalArrangement="center"
             modifiers={[
               background(p.onCardFaint),
               cornerRadius(9),
@@ -32,78 +30,53 @@ const NextPrayerWidget = (props: NextPrayerProps) => {
             <Text
               color={p.gold}
               maxLines={1}
-              style={{ fontSize: 8.5, fontWeight: '700', letterSpacing: 0.8 }}
+              style={{ fontSize: 8, fontWeight: '700' }}
             >
               {props.day.toUpperCase()}
             </Text>
           </Row>
         }
       >
-        {/* The prayer, its Arabic name and the athan time. */}
-        <Column modifiers={[fillMaxWidth(), padding(0, 8, 0, 0)]}>
-          <Row verticalArrangement="center" modifiers={[fillMaxWidth()]}>
-            <Text
-              color={p.onCard}
-              maxLines={1}
-              style={{ fontSize: 27, fontWeight: '700', letterSpacing: -0.5 }}
-              modifiers={[weight(1)]}
-            >
-              {props.name}
-            </Text>
-            {props.arabic ? (
-              <Text
-                color={p.gold}
-                maxLines={1}
-                style={{ fontSize: 15, fontWeight: '500' }}
-                modifiers={[padding(8, 0, 0, 0)]}
-              >
-                {props.arabic}
-              </Text>
-            ) : null}
-          </Row>
+        <Row verticalAlignment="center" modifiers={[fillMaxWidth()]}>
           <Text
-            color={p.onCardMuted}
+            color={p.onCard}
             maxLines={1}
-            style={{ fontSize: 10.5, fontWeight: '500' }}
+            style={{ fontSize: 20, fontWeight: '700' }}
           >
-            {props.time}
+            {props.name}
           </Text>
-        </Column>
+          {props.arabic ? (
+            <Text
+              color={p.gold}
+              maxLines={1}
+              style={{ fontSize: 12, fontWeight: '500' }}
+              modifiers={[padding(8, 0, 0, 0)]}
+            >
+              {props.arabic}
+            </Text>
+          ) : null}
+        </Row>
 
-        {/* The countdown: the one number the card is for. */}
         <Text
           color={p.onCard}
           maxLines={1}
-          style={{ fontSize: 30, fontWeight: '700', letterSpacing: -0.9 }}
-          modifiers={[fillMaxWidth(), padding(0, 6, 0, 6)]}
+          style={{ fontSize: 20, fontWeight: '700' }}
+          modifiers={[padding(0, 2, 0, 2)]}
         >
           {props.countdown}
         </Text>
 
-        <Rail dark={props.dark} progress={props.progress ?? 0} width={160} />
+        <Rail dark={props.dark} progress={props.progress ?? 0} railWidth={86} />
 
-        <Row verticalArrangement="center" modifiers={[fillMaxWidth(), padding(0, 9, 0, 0)]}>
+        <Row verticalAlignment="center" modifiers={[padding(0, 5, 0, 0)]}>
           <Eyebrow color={p.onCardMuted}>{props.iqamahLabel}</Eyebrow>
           <Text
             color={p.onCard}
             maxLines={1}
-            style={{ fontSize: 12, fontWeight: '600' }}
+            style={{ fontSize: 10, fontWeight: '600' }}
             modifiers={[padding(6, 0, 0, 0)]}
           >
             {props.iqamah}
-          </Text>
-        </Row>
-
-        <Row verticalArrangement="center" modifiers={[fillMaxWidth(), padding(0, 7, 0, 0)]}>
-          <Box modifiers={[size(14, 2), cornerRadius(1), background(p.gold)]} />
-          <Text
-            color={p.gold}
-            maxLines={1}
-            overflow="ellipsis"
-            style={{ fontSize: 9.5, fontWeight: '600' }}
-            modifiers={[weight(1), padding(6, 0, 0, 0)]}
-          >
-            {props.hint}
           </Text>
         </Row>
       </Card>

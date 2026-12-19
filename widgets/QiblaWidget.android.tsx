@@ -1,115 +1,68 @@
-import { Box, Column, Row, Text } from '@expo/ui/jetpack-compose';
+import { Box, Row, Text } from '@expo/ui/jetpack-compose';
 import {
   background,
-  border,
   cornerRadius,
+  fillMaxSize,
   fillMaxWidth,
-  height,
   openURL,
   padding,
-  rotate,
   size,
-  width,
-  weight,
 } from '@expo/ui/jetpack-compose/modifiers';
 import { createWidget } from 'expo-widgets';
 import { Card } from './card.android';
 import { paletteFor, type QiblaProps } from './types';
 
-/** Compass points, clockwise from the top. */
-const POINTS = [
-  { key: 'N', angle: 0 },
-  { key: 'E', angle: 90 },
-  { key: 'S', angle: 180 },
-  { key: 'W', angle: 270 },
-];
-
-const ROSE = 108;
-
 /**
- * A rose without a canvas: a hairline ring, the four compass points, and a
- * gold needle turned to the bearing. The top of the ring is the phone's
- * heading, so up on the widget means the direction the phone faces.
+ * The Qibla card on Android.
+ *
+ * Glance has no `rotate` and no `border`, so the compass rose the iOS widget
+ * draws cannot be turned here. Rather than ship a static, wrong-looking rose,
+ * the Android card leads with the bearing and the direction to face — the
+ * information the rose exists to give — and taps through to the live compass.
  */
 const QiblaWidget = (props: QiblaProps) => {
   'widget';
   const p = paletteFor(props.dark);
-  const bearing = Number(props.bearing) || 0;
   return (
-    <Box modifiers={[openURL('masjidassunnah://qibla'), fillMaxWidth()]}>
+    <Box modifiers={[openURL('masjidassunnah://qibla'), fillMaxSize()]}>
       <Card dark={props.dark} label={props.label}>
-        <Row verticalArrangement="center" modifiers={[fillMaxWidth(), padding(0, 10, 0, 0)]}>
-          <Column modifiers={[fillMaxWidth(), padding(0, 10, 0, 0)]}>
-            <Text
-              color={p.onCard}
-              maxLines={1}
-              style={{ fontSize: 26, fontWeight: '700', letterSpacing: -0.6 }}
-            >
-              {props.degrees}
-            </Text>
-            <Text
-              color={p.onCardMuted}
-              maxLines={1}
-              overflow="ellipsis"
-              style={{ fontSize: 11, fontWeight: '500' }}
-            >
-              {props.direction}
-            </Text>
-            <Text
-              color={p.onCardMuted}
-              maxLines={1}
-              overflow="ellipsis"
-              style={{ fontSize: 10 }}
-              modifiers={[padding(0, 6, 0, 0)]}
-            >
-              {props.distance}
-            </Text>
-          </Column>
+        <Text
+          color={p.onCard}
+          maxLines={1}
+          style={{ fontSize: 26, fontWeight: '700' }}
+          modifiers={[fillMaxWidth()]}
+        >
+          {props.degrees}
+        </Text>
+        <Text
+          color={p.onCardMuted}
+          maxLines={1}
+          style={{ fontSize: 10, fontWeight: '500' }}
+          modifiers={[fillMaxWidth(), padding(0, 2, 0, 0)]}
+        >
+          {props.direction}
+        </Text>
+        <Text
+          color={p.onCardMuted}
+          maxLines={1}
+          style={{ fontSize: 9 }}
+          modifiers={[fillMaxWidth(), padding(0, 6, 0, 0)]}
+        >
+          {props.distance}
+        </Text>
 
+        <Row
+          verticalAlignment="center"
+          modifiers={[fillMaxWidth(), padding(0, 6, 0, 0)]}
+        >
           <Box
-            contentAlignment="center"
-            modifiers={[
-              size(ROSE, ROSE),
-              border(1, p.rim),
-              cornerRadius(ROSE / 2),
-            ]}
-          >
-            {POINTS.map((point) => (
-              <Box
-                key={point.key}
-                contentAlignment="topCenter"
-                modifiers={[size(ROSE, ROSE), rotate(point.angle)]}
-              >
-                <Text
-                  color={point.key === 'N' ? p.gold : p.onCardMuted}
-                  maxLines={1}
-                  style={{ fontSize: 8.5, fontWeight: '700', letterSpacing: 0.5 }}
-                  modifiers={[padding(0, 6, 0, 0)]}
-                >
-                  {point.key}
-                </Text>
-              </Box>
-            ))}
-            {/* The needle to the Qibla. */}
-            <Box
-              contentAlignment="topCenter"
-              modifiers={[size(ROSE, ROSE), rotate(bearing)]}
-            >
-              <Box
-                modifiers={[width(2), height(38), background(p.gold), cornerRadius(1)]}
-              />
-            </Box>
-            <Box modifiers={[size(7, 7), background(p.gold), cornerRadius(4)]} />
-          </Box>
-        </Row>
-
-        <Row verticalArrangement="center" modifiers={[fillMaxWidth(), padding(0, 8, 0, 0)]}>
-          <Box modifiers={[size(14, 2), cornerRadius(1), background(p.gold)]} />
+            modifiers={[size(12, 2), cornerRadius(1), background(p.gold)]}
+          />
           <Text
             color={p.gold}
             maxLines={1}
-            style={{ fontSize: 9.5, fontWeight: '600' }}
-            modifiers={[weight(1), padding(6, 0, 0, 0)]}
+            style={{ fontSize: 9, fontWeight: '600' }}
+            modifiers={[padding(6, 0, 0, 0)]}
           >
             {props.hint}
           </Text>

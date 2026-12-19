@@ -1,40 +1,29 @@
-import { RefreshCw } from 'lucide-react-native';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  PanResponder,
-  ScrollView,
-  StyleSheet,
-  View,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import type { ReactNode } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { gutter, tabBarClearance } from '@/constants/spacing';
 import { useAppTheme } from '@/providers/ThemeProvider';
-import { AppText } from './AppText';
-import { Glass } from './Glass';
 
 type ScreenProps = {
-  children: React.ReactNode;
+  children: ReactNode;
   scroll?: boolean;
   refreshing?: boolean;
   onRefresh?: () => void;
-  contentStyle?: StyleProp<ViewStyle>;
+  contentStyle?: object;
   /** Extra bottom room for screens with a sticky footer. */
   bottomSpace?: number;
   horizontalPadding?: number;
 };
 
-const THRESHOLD = 58;
-const MAX_PULL = 88;
-
+/**
+ * The shell every page sits in: a scroll view that clears the status bar, the
+ * floating tab bar, and the home indicator.
+ *
+ * Pull-to-refresh is the platform's own `RefreshControl`, not a hand-rolled
+ * gesture. The custom one fought the scroll view for the gesture, could not
+ * follow a fling, and put a floating pill over the header; the native control
+ * behaves like every other app on the phone.
+ */
 export function Screen({
   children,
   scroll = true,
@@ -52,94 +41,6 @@ export function Screen({
   // after `contentStyle`, so a screen that sets its own paddingBottom still
   // cannot crowd the bar.
   const paddingBottom = tabBarClearance(insets.bottom, bottomSpace);
-
-  const pull = useSharedValue(0);
-  const scrollY = useRef(0);
-  const dragging = useRef(false);
-  const readyRef = useRef(false);
-  const refreshRef = useRef(onRefresh);
-  const busyRef = useRef(refreshing);
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    refreshRef.current = onRefresh;
-  }, [onRefresh]);
-
-  useEffect(() => {
-    busyRef.current = refreshing;
-    if (refreshing) {
-      pull.value = withTiming(THRESHOLD, { duration: 160 });
-    } else if (!dragging.current) {
-      pull.value = withSpring(0, { damping: 20, stiffness: 220 });
-    }
-  }, [refreshing, pull]);
-
-  const responder = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => false,
-        onMoveShouldSetPanResponder: (_, gesture) =>
-          Boolean(refreshRef.current) &&
-          scrollY.current <= 0 &&
-          gesture.dy > 6 &&
-          Math.abs(gesture.dy) > Math.abs(gesture.dx) * 1.4,
-        onMoveShouldSetPanResponderCapture: (_, gesture) =>
-          Boolean(refreshRef.current) &&
-          scrollY.current <= 0 &&
-          gesture.dy > 6 &&
-          Math.abs(gesture.dy) > Math.abs(gesture.dx) * 1.4,
-        onPanResponderGrant: () => {
-          dragging.current = true;
-        },
-        onPanResponderMove: (_, gesture) => {
-          if (scrollY.current > 0) return;
-          const distance = Math.min(
-            MAX_PULL,
-            Math.max(0, gesture.dy * 0.55),
-          );
-          pull.value = distance;
-          const isReady = distance >= THRESHOLD;
-          if (isReady !== readyRef.current) {
-            readyRef.current = isReady;
-            setReady(isReady);
-          }
-        },
-        onPanResponderRelease: () => {
-          const trigger = readyRef.current;
-          dragging.current = false;
-          readyRef.current = false;
-          setReady(false);
-          pull.value = withSpring(trigger ? THRESHOLD : 0, {
-            damping: 18,
-            stiffness: 220,
-          });
-          if (trigger && refreshRef.current && !busyRef.current) {
-            try {
-              const result = refreshRef.current();
-              Promise.resolve(result).catch(() => undefined);
-            } catch {
-              // The screen will surface its own error state.
-            }
-          }
-        },
-        onPanResponderTerminate: () => {
-          dragging.current = false;
-          readyRef.current = false;
-          setReady(false);
-          pull.value = withSpring(0, { damping: 20, stiffness: 220 });
-        },
-      }),
-    [pull],
-  );
-
-  const indicatorStyle = useAnimatedStyle(() => ({
-    opacity: pull.value > 2 ? 1 : 0,
-    transform: [{ translateY: pull.value - 48 }],
-  }));
-
-  const iconStyle = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${pull.value * 3}deg` }],
-  }));
 
   if (!scroll) {
     return (
@@ -159,81 +60,43 @@ export function Screen({
     );
   }
 
-  const showPull = Boolean(onRefresh);
-
   return (
-    <View
+    <ScrollView
       style={[styles.flex, { backgroundColor: colors.background }]}
-      {...(showPull ? responder.panHandlers : {})}
+      contentContainerStyle={[
+        {
+          paddingTop,
+          paddingHorizontal: horizontalPadding,
+          maxWidth: 620,
+          width: '100%',
+          alignSelf: 'center',
+        },
+        contentStyle,
+        // Last, so no screen can pull its content under the floating bar.
+        { paddingBottom },
+      ]}
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      scrollEventThrottle={16}
+      refreshControl={
+        onRefresh ? (
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+            progressBackgroundColor={colors.surface}
+            progressViewOffset={paddingTop}
+          />
+        ) : undefined
+      }
     >
-      {showPull ? (
-        <Animated.View
-          pointerEvents="none"
-          style={[styles.pullWrap, { top: insets.top + 2 }, indicatorStyle]}
-        >
-          <Glass radius={22} variant="strong" style={styles.pullPill}>
-            <View style={styles.pullRow}>
-              {refreshing ? (
-                <ActivityIndicator size="small" color={colors.primary} />
-              ) : (
-                <Animated.View style={iconStyle}>
-                  <RefreshCw size={15} color={colors.primary} strokeWidth={2} />
-                </Animated.View>
-              )}
-              <AppText variant="caption" color={colors.textSecondary}>
-                {refreshing
-                  ? 'Refreshing…'
-                  : ready
-                    ? 'Release to refresh'
-                    : 'Pull to refresh'}
-              </AppText>
-            </View>
-          </Glass>
-        </Animated.View>
-      ) : null}
-
-      <ScrollView
-        style={[styles.flex, { backgroundColor: colors.background }]}
-        contentContainerStyle={[
-          {
-            paddingTop,
-            paddingHorizontal: horizontalPadding,
-            maxWidth: 620,
-            width: '100%',
-            alignSelf: 'center',
-          },
-          contentStyle,
-          // Last, so no screen can pull its content under the floating bar.
-          { paddingBottom },
-        ]}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        bounces={false}
-        overScrollMode="never"
-        scrollEventThrottle={16}
-        onScroll={(event) => {
-          scrollY.current = event.nativeEvent.contentOffset.y;
-        }}
-      >
-        {children}
-      </ScrollView>
-    </View>
+      {children}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   maxWidth: { width: '100%', maxWidth: 620, alignSelf: 'center', flex: 1 },
-  pullWrap: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-    zIndex: 20,
-  },
-  pullPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-  },
-  pullRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
 });

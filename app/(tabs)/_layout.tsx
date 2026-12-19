@@ -1,7 +1,7 @@
 import { Tabs } from 'expo-router';
 import { CalendarDays, Clock3, Home, Settings } from 'lucide-react-native';
 import { useEffect } from 'react';
-import { StyleSheet, type ColorValue } from 'react-native';
+import { Pressable, StyleSheet, View, type ColorValue } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -10,95 +10,122 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Glass } from '@/components/ui/Glass';
+import { AppText } from '@/components/ui/AppText';
 import {
   TAB_BAR_HEIGHT,
   TAB_BAR_MARGIN,
   TAB_BAR_MIN_INSET,
 } from '@/constants/spacing';
 import { fonts } from '@/constants/typography';
-import { glassTokens } from '@/theme/glass';
 import { useSettings } from '@/providers/SettingsProvider';
 import { useAppTheme } from '@/providers/ThemeProvider';
 
-/**
- * The floating Liquid Glass tab bar on every platform. Content scrolls behind
- * it edge-to-edge, and each page keeps a clear band above it (see `Screen`).
- */
-export default function TabsLayout() {
-  const { colors, isDark } = useAppTheme();
-  const { t } = useSettings();
-  const insets = useSafeAreaInsets();
-  const tokens = glassTokens[isDark ? 'dark' : 'light'];
+const ICONS = {
+  index: Home,
+  prayer: Clock3,
+  events: CalendarDays,
+  settings: Settings,
+} as const;
 
-  const icon = (Icon: typeof Home) =>
-    function TabIcon({
-      color,
-      focused,
-    }: {
-      color: ColorValue;
-      focused: boolean;
-      size?: number;
-    }) {
-      const tint = typeof color === 'string' ? color : colors.tabInactive;
-      return <AnimatedTabIcon Icon={Icon} tint={tint} focused={focused} />;
+type TabName = keyof typeof ICONS;
+
+type TabBarProps = {
+  state: { index: number; routes: { key: string; name: string }[] };
+  navigation: {
+    navigate: (name: string) => void;
+    emit: (event: { type: string; target: string; canPreventDefault?: boolean }) => {
+      defaultPrevented?: boolean;
     };
+  };
+  descriptors: Record<
+    string,
+    { options: { title?: string; tabBarLabel?: string } }
+  >;
+};
+
+/**
+ * The floating Liquid Glass tab bar.
+ *
+ * `tabBarStyle` on the default bar could not give this layout: the default
+ * container is a full-width bar whose items stretch across it, so insetting it
+ * and rounding it left the icons misaligned and the active tint painted as a
+ * hard rectangle. Drawing the bar ourselves fixes the geometry: one Glass pill
+ * centred above the home indicator, four equal items, and a soft pill behind
+ * the tab you are on.
+ */
+function GlassTabBar({
+  state,
+  navigation,
+  descriptors,
+}: TabBarProps) {
+  const insets = useSafeAreaInsets();
+  const { colors } = useAppTheme();
+  const bottom = Math.max(insets.bottom, TAB_BAR_MIN_INSET) + TAB_BAR_MARGIN;
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        // A soft shift between tabs instead of a hard cut.
-        animation: 'shift',
-        tabBarHideOnKeyboard: true,
-        tabBarActiveTintColor: colors.tabActive,
-        tabBarInactiveTintColor: colors.tabInactive,
-        tabBarActiveBackgroundColor: isDark
-          ? 'rgba(95, 199, 154, 0.17)'
-          : 'rgba(2, 104, 57, 0.11)',
-        tabBarLabelStyle: styles.label,
-        tabBarItemStyle: styles.item,
-        tabBarIconStyle: styles.icon,
-        tabBarBackground: () => (
-          <Glass radius={30} variant="strong" style={StyleSheet.absoluteFill} />
-        ),
-        tabBarStyle: [
-          styles.bar,
-          {
-            bottom: Math.max(insets.bottom, TAB_BAR_MIN_INSET) + TAB_BAR_MARGIN,
-            shadowColor: tokens.shadow,
-          },
-        ],
-      }}
+    <View
+      pointerEvents="box-none"
+      style={[styles.host, { bottom }]}
     >
-      <Tabs.Screen
-        name="index"
-        options={{ title: t('tab.home'), tabBarIcon: icon(Home) }}
-      />
-      <Tabs.Screen
-        name="prayer"
-        options={{ title: t('tab.prayer'), tabBarIcon: icon(Clock3) }}
-      />
-      <Tabs.Screen
-        name="events"
-        options={{ title: t('tab.events'), tabBarIcon: icon(CalendarDays) }}
-      />
-      <Tabs.Screen
-        name="settings"
-        options={{ title: t('tab.settings'), tabBarIcon: icon(Settings) }}
-      />
-    </Tabs>
+      <Glass radius={TAB_BAR_HEIGHT / 2} variant="strong" style={styles.bar}>
+        <View style={styles.row}>
+          {state.routes.map((route, i) => {
+            const focused = state.index === i;
+            const options = descriptors[route.key]?.options ?? {};
+            const label = String(options.title ?? options.tabBarLabel ?? route.name);
+            const Icon = ICONS[route.name as TabName] ?? Home;
+            const tint = focused ? colors.tabActive : colors.tabInactive;
+            return (
+              <TabItem
+                key={route.key}
+                label={label}
+                tint={tint}
+                focused={focused}
+                // The pill behind the active tab, tinted like the brand.
+                activeColor={
+                  focused
+                    ? colors.primarySoft
+                    : 'transparent'
+                }
+                onPress={() => {
+                  const event = navigation.emit({
+                    type: 'tabPress',
+                    target: route.key,
+                    canPreventDefault: true,
+                  });
+                  if (!focused && !event.defaultPrevented) {
+                    navigation.navigate(route.name);
+                  }
+                }}
+              >
+                <Icon
+                  size={21}
+                  color={tint as ColorValue}
+                  strokeWidth={focused ? 2.3 : 1.8}
+                />
+              </TabItem>
+            );
+          })}
+        </View>
+      </Glass>
+    </View>
   );
 }
 
-/** A small spring on the icon of the tab you land on. */
-function AnimatedTabIcon({
-  Icon,
+function TabItem({
+  children,
+  label,
   tint,
   focused,
+  activeColor,
+  onPress,
 }: {
-  Icon: typeof Home;
+  children: React.ReactNode;
+  label: string;
   tint: string;
   focused: boolean;
+  activeColor: string;
+  onPress: () => void;
 }) {
   const reduceMotion = useReducedMotion();
   const scale = useSharedValue(1);
@@ -113,43 +140,81 @@ function AnimatedTabIcon({
       : withSpring(1, { damping: 14, stiffness: 220 });
   }, [focused, reduceMotion, scale]);
 
-  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  const iconStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
 
   return (
-    <Animated.View style={style}>
-      <Icon size={21} color={tint} strokeWidth={focused ? 2.3 : 1.8} />
-    </Animated.View>
+    <Pressable
+      accessibilityRole="tab"
+      accessibilityState={{ selected: focused }}
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={[styles.item, { backgroundColor: activeColor }]}
+    >
+      <Animated.View style={[styles.icon, iconStyle]}>{children}</Animated.View>
+      <AppText
+        variant="caption"
+        color={tint}
+        style={styles.label}
+        numberOfLines={1}
+      >
+        {label}
+      </AppText>
+    </Pressable>
+  );
+}
+
+export default function TabsLayout() {
+  const { t } = useSettings();
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        animation: 'shift',
+      }}
+      tabBar={(props) => <GlassTabBar {...(props as unknown as TabBarProps)} />}
+    >
+      <Tabs.Screen name="index" options={{ title: t('tab.home') }} />
+      <Tabs.Screen name="prayer" options={{ title: t('tab.prayer') }} />
+      <Tabs.Screen name="events" options={{ title: t('tab.events') }} />
+      <Tabs.Screen name="settings" options={{ title: t('tab.settings') }} />
+    </Tabs>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: {
+  host: {
     position: 'absolute',
     left: 16,
     right: 16,
+    alignItems: 'center',
+  },
+  bar: {
+    width: '100%',
+    maxWidth: 440,
     height: TAB_BAR_HEIGHT,
-    borderRadius: 30,
-    borderTopWidth: 0,
-    backgroundColor: 'transparent',
-    paddingHorizontal: 7,
-    paddingTop: 6,
-    paddingBottom: 6,
-    shadowOpacity: 0,
-    elevation: 0,
-    maxWidth: 520,
-    alignSelf: 'center',
+  },
+  row: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 6,
+    paddingVertical: 6,
+    gap: 4,
   },
   item: {
-    height: 58,
-    borderRadius: 22,
-    marginHorizontal: 2,
+    flex: 1,
+    height: 56,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
   },
-  icon: { marginTop: 2 },
+  icon: { alignItems: 'center', justifyContent: 'center' },
   label: {
     fontFamily: fonts.medium,
     fontSize: 10,
-    lineHeight: 14,
-    marginTop: 0,
-    marginBottom: 0,
+    lineHeight: 13,
   },
 });

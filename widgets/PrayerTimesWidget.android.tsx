@@ -2,38 +2,36 @@ import { Box, Column, Row, Text } from '@expo/ui/jetpack-compose';
 import {
   background,
   cornerRadius,
+  fillMaxSize,
   fillMaxWidth,
   openURL,
   padding,
   size,
-  weight,
   width,
 } from '@expo/ui/jetpack-compose/modifiers';
 import { createWidget } from 'expo-widgets';
-import { Card, Eyebrow } from './card.android';
+import { Bar, Card, Eyebrow } from './card.android';
 import { paletteFor, type PrayerTimesProps } from './types';
 
-const NAME_WIDTH = 96;
-const TIME_WIDTH = 64;
+const NAME_WIDTH = 78;
+const TIME_WIDTH = 58;
 
 const PrayerTimesWidget = (props: PrayerTimesProps) => {
   'widget';
   const p = paletteFor(props.dark);
   return (
-    <Box modifiers={[openURL('masjidassunnah://prayer'), fillMaxWidth()]}>
+    <Box modifiers={[openURL('masjidassunnah://prayer'), fillMaxSize()]}>
       <Card dark={props.dark} label={props.label}>
         <Text
           color={p.onCardMuted}
           maxLines={1}
-          overflow="ellipsis"
           style={{ fontSize: 10, fontWeight: '500' }}
-          modifiers={[fillMaxWidth(), padding(0, 7, 0, 0)]}
+          modifiers={[fillMaxWidth(), padding(0, 0, 0, 4)]}
         >
           {props.dateLabel}
         </Text>
 
-        {/* Column headings, so two times per row are never ambiguous. */}
-        <Row verticalArrangement="center" modifiers={[fillMaxWidth(), padding(0, 7, 0, 1)]}>
+        <Row verticalAlignment="center" modifiers={[fillMaxWidth()]}>
           <Box modifiers={[width(NAME_WIDTH)]} />
           <Box modifiers={[width(TIME_WIDTH)]}>
             <Eyebrow color={p.onCardMuted} align="right">
@@ -52,10 +50,13 @@ const PrayerTimesWidget = (props: PrayerTimesProps) => {
           return (
             <Row
               key={row.name}
-              verticalArrangement="center"
+              verticalAlignment="center"
               modifiers={[fillMaxWidth(), padding(0, 2, 0, 0)]}
             >
-              <Row verticalArrangement="center" modifiers={[width(NAME_WIDTH)]}>
+              <Row
+                verticalAlignment="center"
+                modifiers={[width(NAME_WIDTH)]}
+              >
                 <Box
                   modifiers={[
                     size(4, 4),
@@ -66,8 +67,7 @@ const PrayerTimesWidget = (props: PrayerTimesProps) => {
                 <Text
                   color={next ? p.gold : p.onCard}
                   maxLines={1}
-                  overflow="ellipsis"
-                  style={{ fontSize: 12, fontWeight: next ? '700' : '500' }}
+                  style={{ fontSize: 11, fontWeight: next ? '700' : '500' }}
                   modifiers={[padding(6, 0, 0, 0)]}
                 >
                   {row.name}
@@ -77,11 +77,11 @@ const PrayerTimesWidget = (props: PrayerTimesProps) => {
                 color={next ? p.onCard : p.onCardMuted}
                 maxLines={1}
                 style={{
-                  fontSize: 12,
+                  fontSize: 11,
                   fontWeight: next ? '700' : '500',
                   textAlign: 'right',
                 }}
-                modifiers={[width(TIME_WIDTH - 6)]}
+                modifiers={[width(TIME_WIDTH)]}
               >
                 {row.athan}
               </Text>
@@ -89,7 +89,7 @@ const PrayerTimesWidget = (props: PrayerTimesProps) => {
                 color={next ? p.gold : p.onCardMuted}
                 maxLines={1}
                 style={{
-                  fontSize: 12,
+                  fontSize: 11,
                   fontWeight: next ? '600' : '400',
                   textAlign: 'right',
                 }}
@@ -101,14 +101,16 @@ const PrayerTimesWidget = (props: PrayerTimesProps) => {
           );
         })}
 
-        <Row verticalArrangement="center" modifiers={[fillMaxWidth(), padding(0, 6, 0, 0)]}>
-          <Box modifiers={[size(12, 2), cornerRadius(1), background(p.gold)]} />
+        <Row
+          verticalAlignment="center"
+          modifiers={[fillMaxWidth(), padding(0, 6, 0, 0)]}
+        >
+          <Bar color={p.gold} />
           <Text
             color={p.onCardMuted}
             maxLines={1}
-            overflow="ellipsis"
-            style={{ fontSize: 9.5 }}
-            modifiers={[weight(1), padding(6, 0, 0, 0)]}
+            style={{ fontSize: 9 }}
+            modifiers={[padding(6, 0, 0, 0)]}
           >
             {props.footer}
           </Text>

@@ -4,23 +4,47 @@ import {
   cornerRadius,
   fillMaxSize,
   fillMaxWidth,
+  height,
   padding,
   size,
-  weight,
+  width,
 } from '@expo/ui/jetpack-compose/modifiers';
 import type { ReactNode } from 'react';
 import { paletteFor } from './types';
 
 /**
- * The widget card, drawn in Jetpack Compose so it matches the tiles shown in
- * the app: a deep green gradient, a gold hairline, a rim, a header of gold
- * mark + uppercase label, then the body.
+ * The widget card on Android.
  *
- * Compose's JS surface has no gradient, so the depth is built honestly: equal
- * bands of a white wash that thins toward the bottom over a black veil that
- * deepens. Six steps read as a soft ramp, and the hairline plus rim make the
- * card look raised rather than flat.
+ * expo-widgets draws Android widgets through Glance, and Glance accepts only a
+ * small set of modifiers: padding, paddingAll, size, width, height,
+ * wrapContent*, fillMax*, background (a flat colour), cornerRadius, clickable
+ * and openURL. Everything else — `weight`, `border`, `rotate`, `offset`,
+ * `align`, gradients — is **silently dropped** (see `toPeekModifier` in
+ * ExpoWidgetEmittableTree.kt). An earlier version of these cards leaned on
+ * `weight` for the gradient bands and the spacers, so on a phone every spacer
+ * collapsed, the content jammed to the left, and the card read as a flat
+ * rectangle. This file uses only what survives.
  */
+
+/** Blend two `#rrggbb` colours; the banded stand-in for a gradient. */
+export function mix(from: string, to: string, amount: number): string {
+  const a = parseInt(from.slice(1), 16);
+  const b = parseInt(to.slice(1), 16);
+  const t = Math.max(0, Math.min(1, amount));
+  const ch = (shift: number) => {
+    const x = (a >> shift) & 255;
+    const y = (b >> shift) & 255;
+    return Math.round(x + (y - x) * t);
+  };
+  return `#${[ch(16), ch(8), ch(0)]
+    .map((v) => v.toString(16).padStart(2, '0'))
+    .join('')}`;
+}
+
+/** Bands are painted as solid colours: Glance has no gradient. */
+const BANDS = 8;
+const BAND_HEIGHT = 20;
+
 export function Card({
   dark,
   label,
@@ -36,78 +60,40 @@ export function Card({
   return (
     <Box modifiers={[fillMaxSize(), cornerRadius(26), background(p.cardBottom)]}>
       <Column modifiers={[fillMaxSize()]}>
-        {WASH.map((alpha, index) => (
+        {Array.from({ length: BANDS }, (_, i) => (
           <Box
-            key={`wash-${index}`}
+            key={`band-${i}`}
             modifiers={[
               fillMaxWidth(),
-              weight(1),
-              background(`rgba(255,255,255,${alpha})`),
-            ]}
-          />
-        ))}
-      </Column>
-      <Column modifiers={[fillMaxSize()]}>
-        {VEIL.map((alpha, index) => (
-          <Box
-            key={`veil-${index}`}
-            modifiers={[
-              fillMaxWidth(),
-              weight(1),
-              background(`rgba(2,16,10,${alpha})`),
+              height(BAND_HEIGHT),
+              background(mix(p.cardTop, p.cardBottom, i / (BANDS - 1))),
             ]}
           />
         ))}
       </Column>
 
-      <Column modifiers={[fillMaxSize(), padding(14, 13, 14, 13)]}>
-        <Row verticalArrangement="center" modifiers={[fillMaxWidth()]}>
-          <Box modifiers={[size(5, 5), background(p.gold), cornerRadius(3)]} />
+      <Column modifiers={[fillMaxSize(), padding(12, 10, 12, 10)]}>
+        <Row verticalAlignment="center" modifiers={[fillMaxWidth()]}>
+          <Box modifiers={[size(5, 5), cornerRadius(3), background(p.gold)]} />
           <Text
             color={p.gold}
             maxLines={1}
-            overflow="ellipsis"
-            style={{ fontSize: 9.5, fontWeight: '700', letterSpacing: 1.1 }}
+            style={{ fontSize: 9, fontWeight: '700' }}
             modifiers={[padding(6, 0, 0, 0)]}
           >
             {label.toUpperCase()}
           </Text>
-          {/* Compose needs a weighted filler to push the right slot over. */}
-          <Box modifiers={[weight(1)]} />
-          {right}
+          {right ? (
+            <Box
+              contentAlignment="centerEnd"
+              modifiers={[fillMaxWidth(), padding(6, 0, 0, 0)]}
+            >
+              {right}
+            </Box>
+          ) : null}
         </Row>
-        <Column modifiers={[fillMaxWidth(), weight(1)]}>{children}</Column>
+        <Column modifiers={[fillMaxWidth(), padding(0, 6, 0, 0)]}>{children}</Column>
       </Column>
-    </Box>
-  );
-}
-
-/** Opacity of the top wash per band: bright at the top, fading down. */
-const WASH = [0.11, 0.08, 0.058, 0.04, 0.024, 0.012];
-/** The ink that settles at the bottom of the card. */
-const VEIL = [0, 0.018, 0.04, 0.07, 0.1, 0.14];
-
-/** The thin rail under the countdown, filled to `progress`. */
-export function Rail({
-  dark,
-  progress,
-  width: railWidth = 150,
-}: {
-  dark: boolean;
-  progress: number;
-  width?: number;
-}) {
-  const p = paletteFor(dark);
-  const pct = Math.max(0, Math.min(1, Number(progress) || 0));
-  return (
-    <Box modifiers={[size(railWidth, 3), cornerRadius(2), background(p.onCardFaint)]}>
-      <Box
-        modifiers={[
-          size(Math.max(3, Math.round(railWidth * pct)), 3),
-          cornerRadius(2),
-          background(p.gold),
-        ]}
-      />
     </Box>
   );
 }
@@ -126,15 +112,48 @@ export function Eyebrow({
     <Text
       color={color}
       maxLines={1}
-      overflow="ellipsis"
       style={{
-        fontSize: 9.5,
+        fontSize: 8.5,
         fontWeight: '600',
-        letterSpacing: 0.9,
         textAlign: align ?? 'left',
       }}
     >
       {children.toUpperCase()}
     </Text>
   );
+}
+
+/** The thin rail under the countdown, filled to `progress`. */
+export function Rail({
+  dark,
+  progress,
+  railWidth = 150,
+}: {
+  dark: boolean;
+  progress: number;
+  railWidth?: number;
+}) {
+  const p = paletteFor(dark);
+  const pct = Math.max(0.06, Math.min(1, Number(progress) || 0));
+  return (
+    <Box modifiers={[size(railWidth, 3), cornerRadius(2), background(p.onCardFaint)]}>
+      <Box
+        modifiers={[
+          size(Math.max(4, Math.round(railWidth * pct)), 3),
+          cornerRadius(2),
+          background(p.gold),
+        ]}
+      />
+    </Box>
+  );
+}
+
+/** A gold rule: the 2 pt bar that marks a quote, an event or a hint. */
+export function Rule({ color, height: h = 12 }: { color: string; height?: number }) {
+  return <Box modifiers={[size(2, h), cornerRadius(1), background(color)]} />;
+}
+
+/** The horizontal gold rule used above a footer. */
+export function Bar({ color }: { color: string }) {
+  return <Box modifiers={[width(14), height(2), cornerRadius(1), background(color)]} />;
 }

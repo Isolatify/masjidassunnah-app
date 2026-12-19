@@ -13,7 +13,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@callstack/liquid-glass": "^0.8.2",
     "@expo-google-fonts/poppins": "^0.4.1",
     "@expo-google-fonts/reem-kufi": "^0.4.2",
     "@expo/ui": "~58.2.0",

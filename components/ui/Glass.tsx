@@ -1,11 +1,14 @@
 import { BlurView } from 'expo-blur';
 import {
-  GlassView,
+  isLiquidGlassSupported,
+  LiquidGlassView,
+} from '@callstack/liquid-glass';
+import {
   isGlassEffectAPIAvailable,
   isLiquidGlassAvailable,
 } from 'expo-glass-effect';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AccessibilityInfo,
   Platform,
@@ -38,14 +41,23 @@ type GlassProps = {
   clear?: boolean;
 };
 
-/** iOS 26 and later can draw real Liquid Glass; no other platform can. */
-function nativeGlassAvailable(): boolean {
-  if (Platform.OS !== 'ios') return false;
-  try {
-    return isLiquidGlassAvailable() && isGlassEffectAPIAvailable();
-  } catch {
-    return false;
-  }
+/**
+ * iOS 26 and later can draw real Liquid Glass. Two ways to reach it:
+ * `@callstack/liquid-glass` (the community view, also exposes a container that
+ * merges glass, but iOS-only) and `expo-glass-effect` (Expo's own). Prefer the
+ * Callstack view where it reports support, fall back to Expo's, and let every
+ * other platform rebuild the optics below.
+ */
+function useNativeGlass(): boolean {
+  return useMemo(() => {
+    if (Platform.OS !== 'ios') return false;
+    try {
+      if (isLiquidGlassSupported) return true;
+      return isLiquidGlassAvailable() && isGlassEffectAPIAvailable();
+    } catch {
+      return false;
+    }
+  }, []);
 }
 
 /**
@@ -65,10 +77,11 @@ const BEND_STOPS: [number, number, number, number, number] = [0, 0.14, 0.3, 0.52
 /**
  * Liquid Glass.
  *
- * On iOS 26 the system material does the work (`GlassView`): it samples the
- * live backdrop, bends it at the rim and lights it from the top-left, which
- * no combination of static layers can copy. Everything else gets the same
- * optics rebuilt honestly, in this order:
+ * On iOS 26 the system material does the work (`LiquidGlassView` from
+ * @callstack/liquid-glass, or Expo's `GlassView` where that reports support):
+ * it samples the live backdrop, bends it at the rim and lights it from the
+ * top-left, which no combination of static layers can copy. Everything else
+ * gets the same optics rebuilt honestly, in this order:
  *
  *   1. a real blur of what is behind (16pt, saturated 1.5×),
  *   2. a translucent tint, thinner for `subtle`, denser for `strong`,
@@ -92,7 +105,7 @@ export function Glass({
   const { isDark, colors } = useAppTheme();
   const dark = forceDark || isDark;
   const tokens = glassTokens[dark ? 'dark' : 'light'];
-  const [nativeGlass] = useState(nativeGlassAvailable);
+  const [nativeGlass] = useState(useNativeGlass);
   const [reduceTransparency, setReduceTransparency] = useState(false);
 
   useEffect(() => {
@@ -165,11 +178,12 @@ export function Glass({
     >
       {/* 1. The backdrop, sampled live. */}
       {nativeGlass ? (
-        <GlassView
-          glassEffectStyle="regular"
+        <LiquidGlassView
+          style={[StyleSheet.absoluteFill, { borderRadius: radius }]}
+          effect={clear ? 'clear' : 'regular'}
+          interactive={curvature === 'lens'}
           tintColor={variant === 'green' ? tokens.greenTint : undefined}
           colorScheme={dark ? 'dark' : 'light'}
-          style={[StyleSheet.absoluteFill, { borderRadius: radius }]}
         />
       ) : glass && clear ? (
         <BlurView
